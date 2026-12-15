@@ -77,6 +77,7 @@ enum Jumper {
 
     static func needsAccessibility(_ bundleID: String) -> Bool {
         !scriptable.contains(bundleID) && !editors.contains(bundleID)
+            && !["com.mitchellh.ghostty", "com.cmuxterm.app"].contains(bundleID)
     }
 
     static func focus(_ t: Target) {

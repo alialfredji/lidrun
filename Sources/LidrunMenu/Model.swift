@@ -31,6 +31,8 @@ final class Model: ObservableObject {
     @Published var titles: [String: String] = [:]
     /// lidrun may read window titles and switch tabs (Accessibility).
     @Published var canControlWindows = AXIsProcessTrusted()
+    /// A session runs in an app (Warp and the like) where switching tabs needs Accessibility, and it isn't allowed yet.
+    @Published var needsTabPermission = false
 
     let demo: Bool
     private var timer: Timer?
@@ -111,11 +113,16 @@ final class Model: ObservableObject {
 
     private func refreshHosts() {
         var h: [String: String] = [:]
+        var needsAX = false
         for r in status?.runs ?? [] {
-            if let app = AgentJump.hostApp(for: r), let name = app.localizedName { h[r.id] = name }
+            guard let app = AgentJump.hostApp(for: r) else { continue }
+            if let name = app.localizedName { h[r.id] = name }
+            if Jumper.needsAccessibility(app.bundleIdentifier ?? "") { needsAX = true }
         }
         update(\.hosts, h)
-        update(\.canControlWindows, AXIsProcessTrusted())
+        let trusted = AXIsProcessTrusted()
+        update(\.canControlWindows, trusted)
+        update(\.needsTabPermission, needsAX && !trusted)
         let runs = status?.runs ?? []
         Task.detached(priority: .utility) {
             var t: [String: String] = [:]

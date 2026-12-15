@@ -67,9 +67,9 @@ extension RunStatus {
 extension Run {
     var stateText: String {
         switch status {
-        case .working: return toolInFlight.map { "running \($0)" } ?? "working"
-        case .waiting: return toolInFlight == nil ? "needs your OK" : "asking you something"
-        case .idle: return "done, your turn"
+        case .working: return "Working"
+        case .waiting: return toolInFlight == nil ? "Needs your OK" : "Has a question"
+        case .idle: return "Your turn"
         }
     }
     var sinceText: String {

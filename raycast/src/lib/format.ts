@@ -24,11 +24,11 @@ export function groupAgents(list: Agent[]): { title: string; status: AgentStatus
 export function stateText(a: Agent): string {
   switch (a.status) {
     case "working":
-      return a.tool ? `running ${a.tool}` : "working";
+      return "Working";
     case "waiting":
-      return a.tool ? "asking you something" : "needs your OK";
+      return a.tool ? "Has a question" : "Needs your OK";
     case "idle":
-      return "done, your turn";
+      return "Your turn";
   }
 }
 
@@ -91,10 +91,7 @@ export function headline(s: Status, agents: Agent[]): { title: string; detail: s
         : working === 1
           ? "1 agent working"
           : `${working} agents working`;
-    return {
-      title: "Keeping your Mac awake",
-      detail: s.plan.disableLidSleep ? `${what}. You can close the lid.` : `${what}. Keep the lid open.`,
-    };
+    return { title: "Keeping your Mac awake", detail: working === 0 ? what : "" };
   }
   return { title: "Nothing running", detail: "Your Mac sleeps as usual." };
 }

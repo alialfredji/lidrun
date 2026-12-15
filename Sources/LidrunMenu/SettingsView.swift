@@ -104,7 +104,6 @@ struct GeneralPage: View {
             Section {
                 Toggle(isOn: model.bind(\.enabled)) {
                     Text("Keep the Mac awake while agents work")
-                    Text("When off, lidrun holds nothing and your Mac sleeps as usual.")
                 }
             }
 
@@ -128,7 +127,6 @@ struct GeneralPage: View {
                 }
                 Toggle(isOn: model.bind(\.lidClosedMode)) {
                     Text("Keep running with the lid closed")
-                    Text("While an agent works, closing the lid won't put the Mac to sleep. When it's done, the Mac sleeps.")
                 }
                 .disabled(!model.helperInstalled)
             }
@@ -145,11 +143,10 @@ struct GeneralPage: View {
                     }
                 } label: {
                     Text("Keep the Mac awake")
-                    Text("\"Until I turn it off\" works like caffeinate, also with the lid closed. Battery and heat limits still apply.")
                 }
                 Toggle(isOn: model.bind(\.keepScreenOn)) {
                     Text("Keep the screen on too")
-                    Text("Like caffeinate -d. Only while Stay awake is on. Agents alone never keep the screen on.")
+                    Text("Only while Stay awake is on.")
                 }
             } header: {
                 Text("Stay awake")
@@ -157,8 +154,7 @@ struct GeneralPage: View {
 
             Section("Menu bar") {
                 Toggle(isOn: $showCount) {
-                    Text("Show how many agents are working")
-                    Text("A small number next to the lidrun icon.")
+                    Text("Show working agents in the menu bar")
                 }
             }
 
@@ -173,7 +169,7 @@ struct GeneralPage: View {
                     }
                 } label: {
                     Text("Command line tool")
-                    Text("Adds `lidrun` to ~/.local/bin, for `lidrun status` in the terminal.")
+                    Text("Use lidrun from the terminal.")
                 }
             }
             ErrorFooter(model: model)
@@ -188,7 +184,7 @@ struct GeneralPage: View {
         if !h.installed { return "Not installed. Needs your password once." }
         if !h.reachable { return "Installed, but not answering." }
         if h.outdated { return "Installed. An update is ready." }
-        return h.sleepDisabled ? "Installed. Keeping the Mac awake with the lid closed right now." : "Installed and ready."
+        return "Installed."
     }
 
     enum StayChoice: Hashable { case agents, always, minutes(Int), until(Date) }
@@ -227,7 +223,7 @@ struct AgentsPage: View {
                 Text("Connected agents")
             } footer: {
                 if model.setups[.codex]?.connected == true {
-                    Text("Codex asks before it runs new hooks. Open Codex once, type /hooks and approve the lidrun entries.")
+                    Text("In Codex, type /hooks once and approve lidrun.")
                         .font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -251,10 +247,6 @@ struct AgentsPage: View {
                 }
             } header: {
                 Text("Sessions")
-            } footer: {
-                Text("Click a session in the menu to go to it. Sessions in tmux or over ssh open their folder instead.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section {
@@ -265,15 +257,9 @@ struct AgentsPage: View {
                         Button("Allow…") { AgentJump.askForAccessibility() }
                     }
                 } label: {
-                    Text("Go straight to the right tab")
-                    Text("Terminal, iTerm2, Ghostty and cmux open the exact tab on their own (macOS asks once per app). Warp and other apps need Accessibility, so lidrun can find the window and switch tabs.")
+                    Text("Open the right tab")
+                    Text("Lets lidrun switch to a session's tab in Warp and other terminals.")
                 }
-            } header: {
-                Text("Going to a session")
-            } footer: {
-                Text("lidrun only reads window titles and presses the next-tab shortcut. If you update lidrun and it stops working, turn lidrun off and on again in Privacy & Security > Accessibility.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             ErrorFooter(model: model)
         }
@@ -309,7 +295,7 @@ struct AgentConnectionRow: View {
     }
 
     func statusText(_ s: AgentSetup) -> String {
-        if s.connected { return "Connected, \(s.hooks) hooks in \(agent == .claude ? "~/.claude/settings.json" : "~/.codex/hooks.json")" }
+        if s.connected { return "Connected" }
         return s.present ? "Not connected" : "Install \(agent.displayName) first"
     }
 }
@@ -338,7 +324,7 @@ struct SafetyPage: View {
             } header: {
                 Text("Battery")
             } footer: {
-                Text("Only on battery. On the charger lidrun keeps going.").font(.callout).foregroundStyle(.secondary)
+                Text("Only when not plugged in.").font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -354,17 +340,14 @@ struct SafetyPage: View {
                     .disabled(cfg.maxThermal == .critical)
             } header: {
                 Text("Heat")
-            } footer: {
-                Text("Useful when the Mac is in a bag. Too hot always lets go at once.").font(.callout).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section {
-                StepperRow(title: "When an agent waits for you, stay awake", detail: "Gives you time to answer a permission question.",
+                StepperRow(title: "Stay awake while an agent needs you", detail: nil,
                            value: model.bind(\.waitingGraceMinutes), range: 0...120, text: minutes)
-                StepperRow(title: "Treat a silent agent as stopped after", detail: "In case an agent crashes without saying goodbye.",
+                StepperRow(title: "Count a quiet agent as done after", detail: nil,
                            value: model.bind(\.staleMinutes), range: 1...240, text: minutes)
-                StepperRow(title: "Or, while a command runs, after", detail: "Long builds and test runs are quiet. Give them room.",
+                StepperRow(title: "Or after, during a long command", detail: nil,
                            value: model.bind(\.staleInFlightMinutes), range: cfg.staleMinutes...600, step: 5, text: minutes)
             } header: {
                 Text("Agents")

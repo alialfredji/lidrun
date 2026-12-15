@@ -44,10 +44,10 @@ test("needs you first, then working, then your turn, newest first", () => {
 });
 
 test("state words", () => {
-  assert.equal(stateText(agent("a", "waiting", 0, { tool: "AskUserQuestion" })), "asking you something");
-  assert.equal(stateText(agent("a", "waiting", 0)), "needs your OK");
-  assert.equal(stateText(agent("a", "working", 0, { tool: "Bash" })), "running Bash");
-  assert.equal(stateText(agent("a", "idle", 0)), "done, your turn");
+  assert.equal(stateText(agent("a", "waiting", 0, { tool: "AskUserQuestion" })), "Has a question");
+  assert.equal(stateText(agent("a", "waiting", 0)), "Needs your OK");
+  assert.equal(stateText(agent("a", "working", 0, { tool: "Bash" })), "Working");
+  assert.equal(stateText(agent("a", "idle", 0)), "Your turn");
 });
 
 test("count line", () => {
@@ -91,7 +91,7 @@ test("stay awake words", () => {
 
 test("headline", () => {
   assert.equal(headline({ ...base, config: { ...base.config, enabled: false } }, []).title, "lidrun is off");
-  assert.equal(headline(base, [agent("a", "working", 0)]).detail, "1 agent working. You can close the lid.");
+  assert.equal(headline(base, [agent("a", "working", 0)]).detail, "");
   assert.equal(
     headline({ ...base, plan: { ...base.plan, blockedBy: "battery at 18%" } }, []).detail,
     "Battery at 18%.",

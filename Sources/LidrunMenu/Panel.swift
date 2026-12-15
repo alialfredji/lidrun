@@ -40,8 +40,10 @@ struct Panel: View {
                 .symbolEffect(.pulse, options: .repeating, isActive: model.mood == .holding)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 14, weight: .semibold))
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 8)
             if let s = model.status {
@@ -62,19 +64,11 @@ struct Panel: View {
         }
     }
 
+    /// Only says something when it matters: why lidrun let go, or that it isn't running.
     var subtitle: String {
         guard let s = model.status else { return "Background service not running" }
-        switch model.mood {
-        case .off: return "Your Mac sleeps as usual."
-        case .holding:
-            let working = s.runs.filter { $0.status == .working }.count
-            let what = working == 0 ? (s.stayAwakeUntil != nil ? "Stay awake is on" : "An agent needs you")
-                : working == 1 ? "1 agent working" : "\(working) agents working"
-            return s.plan.disableLidSleep ? "\(what). You can close the lid." : "\(what). Keep the lid open."
-        case .blocked: return (s.plan.blockedBy ?? "").prefix(1).uppercased() + (s.plan.blockedBy ?? "").dropFirst() + "."
-        case .idle: return "Your Mac sleeps as usual."
-        case .disconnected: return ""
-        }
+        guard model.mood == .blocked, let b = s.plan.blockedBy else { return "" }
+        return b.prefix(1).uppercased() + b.dropFirst() + "."
     }
 
     // MARK: agents
@@ -114,14 +108,14 @@ struct Panel: View {
                     Button("Forget This Session") { model.forget(run) }
                 }
             }
-            if !model.canControlWindows, model.hosts.values.contains(where: { $0.hasPrefix("Warp") }) {
+            if model.needsTabPermission {
                 Button { AgentJump.askForAccessibility() } label: {
-                    Label("Allow lidrun to open the right Warp tab…", systemImage: "lock.open")
+                    Label("Allow lidrun to open the right tab…", systemImage: "lock.open")
                         .font(.system(size: 12)).foregroundStyle(Color.accentColor)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(HoverRowStyle(radius: 10))
-                .help("Turn on Lidrun in Privacy and Security, Accessibility. Warp has no other way to switch tabs.")
+                .help("Turn on Lidrun in Privacy & Security, Accessibility.")
             }
             if s.runs.count > 5 {
                 Button { Windows.shared.showSettings(.agents) } label: {
@@ -291,11 +285,6 @@ struct AgentRow: View {
     }
 
     var detail: String {
-        var parts: [String] = []
-        if title != nil { parts.append(run.project) }
-        parts.append(run.agent.displayName)
-        parts.append(run.stateText)
-        if let host { parts.append("in \(host)") }
-        return parts.joined(separator: ", ")
+        "\(run.stateText) in \(run.project)"
     }
 }
