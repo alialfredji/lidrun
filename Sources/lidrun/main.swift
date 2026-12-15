@@ -24,16 +24,19 @@ func usage() -> Never {
       lidrun status [--json]              what's running and what the Mac will do
       lidrun on | off                     turn lidrun on or off
       lidrun lid on | off                 keep running with the lid closed (needs the helper)
-      lidrun stay-awake <minutes> | off   hold the Mac awake for a while, agents or not
+      lidrun stay-awake <minutes>|always|off
+                                          hold the Mac awake, agents or not ("always" replaces caffeinate)
       lidrun sleep                        let go of everything and sleep now
       lidrun config [get | set <key> <value>]
 
     Setup:
+      lidrun setup                        everything except the helper: service, hooks, CLI link, open at login
       lidrun install [claude|codex|all]   add agent hooks (backs up the config first)
       lidrun uninstall [claude|codex|all|everything]
       lidrun daemon install|uninstall|restart|run
       lidrun helper install|uninstall|status   lid-closed helper (asks for your admin password once)
       lidrun menu install|uninstall       start the menu bar app at login
+      lidrun link                         put `lidrun` in ~/.local/bin
 
     Agents call `lidrun hook <claude|codex>`; you don't run that yourself.
     """)
@@ -50,7 +53,7 @@ func runHook(_ agentName: String?) -> Never {
         Paths.ensureSupportDirs()
         Log(Paths.logDir.appendingPathComponent("hook-debug.log")).write("\(agent.rawValue) \(String(decoding: data.prefix(4000), as: UTF8.self))")
     }
-    let pid = ProcessTree.findAncestor(from: getppid(), names: agent.processNames)
+    let pid = ProcessTree.findAgent(from: getppid(), agent: agent)
     guard let event = try? HookParser.parse(data, agent: agent, pid: pid) else { exit(0) }
     _ = try? DaemonClient.send(DaemonRequest(op: "hook", event: event), timeout: 1.5)
     exit(0)
@@ -92,6 +95,7 @@ func printStatus(_ s: DaemonStatus) {
     let h = s.helper
     let helperLine = !h.installed ? "not installed (lid-closed mode off). Run: lidrun helper install"
         : !h.reachable ? "installed but not answering: \(h.lastError ?? "")"
+        : h.outdated ? "installed, older version (\(h.version ?? "0.1")). Update: lidrun helper install"
         : h.sleepDisabled ? "holding lid sleep off" : "ready"
     out("Helper:  \(helperLine)")
     out("Rules:   battery floor \(s.config.batteryFloorPercent)%, heat limit \(s.config.maxThermal.label) for \(s.config.hotMinutes) min, lid-closed mode \(s.config.lidClosedMode ? "on" : "off")")
@@ -264,6 +268,37 @@ func daemonRun() -> Never {
     withExtendedLifetime([s1, s2] as [AnyObject]) { dispatchMain() }
 }
 
+// MARK: - setup
+
+var cliLink: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/lidrun") }
+
+func linkCLI() {
+    let fm = FileManager.default
+    try? fm.createDirectory(at: cliLink.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? fm.removeItem(at: cliLink)
+    do { try fm.createSymbolicLink(atPath: cliLink.path, withDestinationPath: selfPath) } catch { fail("can't link \(cliLink.path): \(error)") }
+    out("linked \(cliLink.path) -> \(selfPath)")
+    let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+    if !path.split(separator: ":").contains(Substring(cliLink.deletingLastPathComponent().path)) {
+        out("note: ~/.local/bin is not on your PATH; add it to use `lidrun` in the terminal")
+    }
+}
+
+var menuBinary: String {
+    URL(fileURLWithPath: selfPath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("MacOS/LidrunMenu").path
+}
+
+/// Writes the login item without starting a second copy of the running app.
+func registerMenuAtLogin() {
+    Paths.ensureSupportDirs()
+    let url = Paths.launchAgentsDir.appendingPathComponent("\(Paths.menuLabel).plist")
+    try? FileManager.default.createDirectory(at: Paths.launchAgentsDir, withIntermediateDirectories: true)
+    let log = Paths.logDir.appendingPathComponent("\(Paths.menuLabel).out.log").path
+    do { try plist(label: Paths.menuLabel, program: [menuBinary], keepAlive: false, log: log).write(to: url) } catch { fail("can't write \(url.path)") }
+    out("lidrun will open at login (\(url.path))")
+}
+
 // MARK: - agents
 
 func integrations(_ which: String?) -> [HookIntegration] {
@@ -305,11 +340,13 @@ case "lid":
     var c = currentConfig(); c.lidClosedMode = v == "on"; setConfig(c)
 
 case "stay-awake":
-    guard let v = rest.first else { fail("usage: lidrun stay-awake <minutes> | off") }
+    guard let v = rest.first else { fail("usage: lidrun stay-awake <minutes>|always|off") }
     if v == "off" {
         if let s = daemonOrFail(DaemonRequest(op: "cancelStayAwake")).status { printStatus(s) }
+    } else if ["always", "forever", "on"].contains(v) {
+        if let s = daemonOrFail(DaemonRequest(op: "stayAwake", minutes: 0)).status { printStatus(s) }
     } else {
-        guard let m = Int(v), m > 0 else { fail("usage: lidrun stay-awake <minutes> | off") }
+        guard let m = Int(v), m > 0 else { fail("usage: lidrun stay-awake <minutes>|always|off") }
         if let s = daemonOrFail(DaemonRequest(op: "stayAwake", minutes: m)).status { printStatus(s) }
     }
 
@@ -342,9 +379,11 @@ case "uninstall":
         do { for n in try integ.uninstall() { out(n) } } catch { out("\(integ.agent.displayName): \(error)") }
     }
     if which == "everything" {
-        launchAgentUninstall(label: Paths.menuLabel)
         launchAgentUninstall(label: Paths.daemonLabel)
         if FileManager.default.fileExists(atPath: Paths.helperPlist) { helperUninstall() }
+        try? FileManager.default.removeItem(at: cliLink)
+        // Last: when the menu app runs this, stopping the login item also stops the app.
+        launchAgentUninstall(label: Paths.menuLabel)
         out("lidrun removed. Delete \(Paths.appPath) and \(Paths.supportDir.path) if you want it fully gone.")
     }
 
@@ -371,14 +410,52 @@ case "helper":
     }
 
 case "menu":
-    let app = URL(fileURLWithPath: selfPath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let menuBin = app.appendingPathComponent("MacOS/LidrunMenu").path
     switch rest.first {
     case "install":
-        guard FileManager.default.isExecutableFile(atPath: menuBin) else { fail("menu app not found at \(menuBin); run lidrun from inside Lidrun.app") }
-        launchAgentInstall(label: Paths.menuLabel, program: [menuBin], keepAlive: false)
-    case "uninstall": launchAgentUninstall(label: Paths.menuLabel)
+        guard FileManager.default.isExecutableFile(atPath: menuBinary) else { fail("menu app not found at \(menuBinary); run lidrun from inside Lidrun.app") }
+        if rest.contains("--no-start") {
+            registerMenuAtLogin() // the app is already running; only take effect at next login
+        } else {
+            launchAgentInstall(label: Paths.menuLabel, program: [menuBinary], keepAlive: false)
+        }
+    case "uninstall":
+        if rest.contains("--keep-running") {
+            // Remove the login item without stopping the running app.
+            try? FileManager.default.removeItem(at: Paths.launchAgentsDir.appendingPathComponent("\(Paths.menuLabel).plist"))
+            out("lidrun won't open at login any more")
+        } else {
+            launchAgentUninstall(label: Paths.menuLabel)
+        }
     default: fail("usage: lidrun menu install|uninstall")
+    }
+
+case "link":
+    linkCLI()
+
+case "setup":
+    out("1. Background service")
+    launchAgentInstall(label: Paths.daemonLabel, program: [selfPath, "daemon", "run"], keepAlive: true)
+    out("2. Agent hooks")
+    for integ in integrations(nil) {
+        if !integ.agentPresent { out("\(integ.agent.displayName): not found on this Mac, skipped"); continue }
+        do { for n in try integ.install() { out(n) } } catch { out("\(integ.agent.displayName): \(error)") }
+    }
+    out("3. Command line tool")
+    linkCLI()
+    out("4. Open at login")
+    if FileManager.default.isExecutableFile(atPath: menuBinary) {
+        if rest.contains("--no-start-menu") {
+            registerMenuAtLogin()
+        } else {
+            launchAgentInstall(label: Paths.menuLabel, program: [menuBinary], keepAlive: false)
+        }
+    } else {
+        out("menu app not found next to this CLI, skipped")
+    }
+    out("")
+    out("Done. For lid-closed mode run: lidrun helper install (one admin prompt)")
+    if integrations("codex").first?.agentPresent == true {
+        out("Codex: open Codex once and type /hooks to approve the lidrun hooks.")
     }
 
 case "version", "--version", "-v":

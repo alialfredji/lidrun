@@ -1,16 +1,25 @@
 #!/bin/bash
-# Re-shoots docs/screenshots: the real menu panel, shown with demo data in its own window.
+# Re-shoots docs/screenshots: the real views (panel, settings, welcome) with demo data.
+# Needs dist/Lidrun.app (scripts/build-app.sh) so the app icon shows.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift build -c release --product LidrunMenu >/dev/null
+[ -d dist/Lidrun.app ] || ./scripts/build-app.sh
+BIN=dist/Lidrun.app/Contents/MacOS/LidrunMenu
 OUT=docs/screenshots
 mkdir -p "$OUT"
-for scene in working waiting battery idle; do
-  wid="$(mktemp)"
-  .build/release/LidrunMenu --demo-window "$scene" > "$wid" & pid=$!
-  for _ in $(seq 1 20); do [ -s "$wid" ] && break; sleep 0.3; done
-  sleep 1
-  screencapture -x -o -l "$(head -1 "$wid")" "$OUT/menu-$scene.png"
-  kill "$pid"; rm -f "$wid"
-  echo "wrote $OUT/menu-$scene.png"
-done
+
+shoot() { # scene file [appearance]
+  local wid; wid="$(mktemp)"
+  LIDRUN_DEMO_APPEARANCE="${3:-light}" "$BIN" --demo-window "$1" > "$wid" & local pid=$!
+  for _ in $(seq 1 30); do [ -s "$wid" ] && break; sleep 0.3; done
+  sleep 1.2
+  screencapture -x -l "$(head -1 "$wid")" "$OUT/$2.png"
+  kill "$pid" 2>/dev/null || true; rm -f "$wid"
+  echo "wrote $OUT/$2.png"
+}
+
+for scene in working waiting battery idle always; do shoot "$scene" "menu-$scene"; done
+shoot working menu-working-dark dark
+for page in general agents safety about; do shoot "settings-$page" "settings-$page"; done
+shoot welcome welcome
+cp .build/icon/icon_1024.png docs/icon.png 2>/dev/null || true

@@ -79,12 +79,18 @@ public enum ProcessTree {
         return (Int32(bsd.pbi_ppid), name)
     }
 
-    /// Walks up from `pid` to the first ancestor whose name is in `names`.
-    public static func findAncestor(from pid: Int32, names: Set<String>, maxDepth: Int = 12) -> Int32? {
+    public static func path(_ pid: Int32) -> String? {
+        var buf = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 else { return nil }
+        return String(cString: buf)
+    }
+
+    /// Walks up from `pid` to the first ancestor that is the agent.
+    public static func findAgent(from pid: Int32, agent: AgentKind, maxDepth: Int = 12) -> Int32? {
         var cur = pid
         for _ in 0..<maxDepth {
             guard cur > 1, let i = info(cur) else { return nil }
-            if names.contains(i.name) { return cur }
+            if agent.matches(name: i.name, path: agent.processNames.contains(i.name) ? nil : path(cur)) { return cur }
             cur = i.ppid
         }
         return nil

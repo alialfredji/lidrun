@@ -111,7 +111,9 @@ public final class Engine {
             reasons.append("\(r.agent.displayName) waiting for you in \(r.project) (\(left) min left)")
         }
         if let until = stayAwakeUntil {
-            if until > now {
+            if until >= Self.always {
+                reasons.append("kept awake until you turn it off")
+            } else if until > now {
                 reasons.append("stay awake until \(Self.clock(until))")
             } else {
                 stayAwakeUntil = nil
@@ -137,6 +139,9 @@ public final class Engine {
         }
         return nil
     }
+
+    /// stayAwakeUntil at or past this means "always" (no end time).
+    public static let always = Date(timeIntervalSince1970: 32_503_680_000) // year 3000
 
     static func clock(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: d)

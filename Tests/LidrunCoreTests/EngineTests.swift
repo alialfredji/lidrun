@@ -139,6 +139,62 @@ final class EngineTests: XCTestCase {
         XCTAssertNil(e.stayAwakeUntil)
     }
 
+    func testStayAwakeAlwaysHoldsUntilCancelledButKeepsBatteryFloor() {
+        let e = Engine(); e.stayAwakeUntil = Engine.always
+        let weekLater = t0.addingTimeInterval(7 * 24 * 3600)
+        let p = e.plan(now: weekLater, snapshot: power, config: cfg, helperAvailable: true)
+        XCTAssertTrue(p.preventIdleSleep)
+        XCTAssertTrue(p.disableLidSleep)
+        XCTAssertEqual(p.reasons, ["kept awake until you turn it off"])
+        XCTAssertEqual(e.stayAwakeUntil, Engine.always)
+        // The battery floor still wins, like for agents.
+        let low = SystemSnapshot(onBattery: true, batteryPercent: 10, thermal: .nominal, lidClosed: true)
+        let q = e.plan(now: weekLater, snapshot: low, config: cfg, helperAvailable: true)
+        XCTAssertFalse(q.preventIdleSleep)
+        XCTAssertNotNil(q.blockedBy)
+        e.stayAwakeUntil = nil
+        XCTAssertFalse(e.plan(now: weekLater, snapshot: power, config: cfg, helperAvailable: true).preventIdleSleep)
+    }
+
+    func testStatusKnowsAlwaysAndOutdatedHelper() throws {
+        var s = DaemonStatus(version: lidrunVersion, config: cfg, plan: .released, runs: [], snapshot: power,
+                             helper: HelperStatus(installed: true, reachable: true, sleepDisabled: false, version: nil),
+                             stayAwakeUntil: Engine.always, assertionHeld: true)
+        XCTAssertTrue(s.stayAwakeAlways)
+        XCTAssertTrue(s.helper.outdated, "a helper that reports no version is from 0.1")
+        s.helper.version = lidrunVersion
+        XCTAssertFalse(s.helper.outdated)
+        s.stayAwakeUntil = t0
+        XCTAssertFalse(s.stayAwakeAlways)
+        // "always" survives the JSON round trip the daemon uses for state.json and the socket.
+        let back = try LidrunJSON.decoder.decode(DaemonStatus.self, from: LidrunJSON.encoder.encode(
+            DaemonStatus(version: "x", config: cfg, plan: .released, runs: [], snapshot: power,
+                         helper: s.helper, stayAwakeUntil: Engine.always, assertionHeld: false)))
+        XCTAssertTrue(back.stayAwakeAlways)
+        // Old helpers send no version field at all.
+        let old = try LidrunJSON.decoder.decode(HelperResponse.self, from: Data(#"{"ok":true,"sleepDisabled":false}"#.utf8))
+        XCTAssertNil(old.version)
+        XCTAssertEqual(HelperResponse(ok: true).version, lidrunVersion)
+    }
+
+    func testAgentProcessMatching() {
+        XCTAssertTrue(AgentKind.claude.matches(name: "claude", path: nil))
+        // Native installer: process name is the version, path is the versions folder.
+        XCTAssertTrue(AgentKind.claude.matches(name: "2.1.347", path: "/Users/me/.local/share/claude/versions/2.1.347"))
+        XCTAssertTrue(AgentKind.claude.matches(name: "node", path: "/opt/homebrew/bin/claude"))
+        XCTAssertFalse(AgentKind.claude.matches(name: "zsh", path: "/bin/zsh"))
+        XCTAssertFalse(AgentKind.claude.matches(name: "2.1.347", path: nil))
+        XCTAssertTrue(AgentKind.codex.matches(name: "codex", path: nil))
+        XCTAssertTrue(AgentKind.codex.matches(name: "x", path: "/opt/homebrew/lib/node_modules/@openai/codex/bin/codex-aarch64-apple-darwin"))
+        XCTAssertFalse(AgentKind.codex.matches(name: "claude", path: "/usr/local/bin/claude"))
+    }
+
+    func testFindAgentWalksUpFromThisProcess() {
+        // The test runner is not an agent: the walk must end with nil, not loop or crash.
+        XCTAssertNil(ProcessTree.findAgent(from: getpid(), agent: .codex))
+        XCTAssertNotNil(ProcessTree.path(getpid()))
+    }
+
     func testParserReadsClaudePayload() throws {
         let json = #"{"session_id":"abc","hook_event_name":"PreToolUse","cwd":"/tmp/proj","tool_name":"Bash","transcript_path":"/x"}"#
         let e = try HookParser.parse(Data(json.utf8), agent: .claude, pid: 99, now: t0)

@@ -73,6 +73,11 @@ hook Stop
 check "stay-awake holds with no agents" 'assertion_held'
 "$BIN" stay-awake off >/dev/null
 check "stay-awake off releases" '! assertion_held'
+"$BIN" stay-awake always >/dev/null
+check "stay-awake always holds (caffeinate mode)" 'assertion_held && "$BIN" status | grep -q "kept awake until you turn it off"'
+check "always mode also holds lid sleep off" 'tail -n 3 "$LIDRUN_HOME/logs/helper-dry-run.log" | grep -q "disablesleep 1"'
+"$BIN" stay-awake off >/dev/null
+check "always mode turns off" '! assertion_held'
 
 echo "7. hook never breaks the agent"
 check "bad JSON exits 0 silently" '[ -z "$(echo nope | "$BIN" hook claude)" ]'

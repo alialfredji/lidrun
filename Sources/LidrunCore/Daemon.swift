@@ -93,9 +93,14 @@ public final class Daemon {
             reevaluate()
             return DaemonResponse(ok: true, status: status())
         case "stayAwake":
-            let m = max(1, min(req.minutes ?? 60, 24 * 60))
-            engine.stayAwakeUntil = Date().addingTimeInterval(TimeInterval(m * 60))
-            log.write("stay awake for \(m) min requested")
+            if req.minutes == 0 {
+                engine.stayAwakeUntil = Engine.always
+                log.write("stay awake requested until turned off")
+            } else {
+                let m = max(1, min(req.minutes ?? 60, 24 * 60))
+                engine.stayAwakeUntil = Date().addingTimeInterval(TimeInterval(m * 60))
+                log.write("stay awake for \(m) min requested")
+            }
             reevaluate()
             return DaemonResponse(ok: true, status: status())
         case "cancelStayAwake":
@@ -169,7 +174,7 @@ public final class Daemon {
         do {
             let r = try UnixSocketClient.send(req, to: Paths.helperSocket, timeout: 2, as: HelperResponse.self)
             if !r.ok, helper.lastError != r.error { log.write("helper: \(r.error ?? "error")") }
-            helper = HelperStatus(installed: true, reachable: true, sleepDisabled: r.sleepDisabled ?? false, lastError: r.ok ? nil : r.error)
+            helper = HelperStatus(installed: true, reachable: true, sleepDisabled: r.sleepDisabled ?? false, lastError: r.ok ? nil : r.error, version: r.version)
             heldLidLastTick = r.sleepDisabled ?? false
         } catch {
             if helper.reachable { log.write("helper not reachable: \(error)") }

@@ -17,6 +17,18 @@ public enum AgentKind: String, Codable, CaseIterable, Sendable {
         case .codex: return ["codex", "codex-aarch64-apple-darwin", "codex-x86_64-apple-darwin"]
         }
     }
+
+    /// Is this process the agent? The native Claude Code binary is named after its version
+    /// (~/.local/share/claude/versions/2.1.347, process name "2.1.347"), so the path counts too.
+    public func matches(name: String, path: String?) -> Bool {
+        if processNames.contains(name) { return true }
+        guard let path, !path.isEmpty else { return false }
+        let last = (path as NSString).lastPathComponent
+        switch self {
+        case .claude: return last == "claude" || path.contains("/claude/versions/")
+        case .codex: return last == "codex" || last.hasPrefix("codex-")
+        }
+    }
 }
 
 /// What a hook event means for a run.
@@ -133,9 +145,14 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var reachable: Bool
     public var sleepDisabled: Bool
     public var lastError: String?
-    public init(installed: Bool, reachable: Bool, sleepDisabled: Bool, lastError: String? = nil) {
+    /// Version the helper reports. nil = an older helper that predates version reporting.
+    public var version: String?
+    public init(installed: Bool, reachable: Bool, sleepDisabled: Bool, lastError: String? = nil, version: String? = nil) {
         self.installed = installed; self.reachable = reachable; self.sleepDisabled = sleepDisabled; self.lastError = lastError
+        self.version = version
     }
+    /// Installed but built from an older lidrun: needs a reinstall to pick up fixes.
+    public var outdated: Bool { installed && reachable && version != lidrunVersion }
 }
 
 public struct DaemonStatus: Codable, Equatable, Sendable {
@@ -148,6 +165,9 @@ public struct DaemonStatus: Codable, Equatable, Sendable {
     public var stayAwakeUntil: Date?
     public var assertionHeld: Bool
 
+    /// Stay awake with no end time (the caffeinate-style mode).
+    public var stayAwakeAlways: Bool { stayAwakeUntil.map { $0 >= Engine.always } ?? false }
+
     public init(version: String, config: LidrunConfig, plan: PowerPlan, runs: [Run], snapshot: SystemSnapshot,
                 helper: HelperStatus, stayAwakeUntil: Date?, assertionHeld: Bool) {
         self.version = version; self.config = config; self.plan = plan; self.runs = runs; self.snapshot = snapshot
@@ -158,7 +178,7 @@ public struct DaemonStatus: Codable, Equatable, Sendable {
 // MARK: - IPC
 
 public struct DaemonRequest: Codable, Sendable {
-    public var op: String                 // hook, status, setConfig, stayAwake, cancelStayAwake, sleepNow, forget
+    public var op: String                 // hook, status, setConfig, stayAwake (minutes 0 = always), cancelStayAwake, sleepNow, forget
     public var event: HookEvent?
     public var config: LidrunConfig?
     public var minutes: Int?
@@ -190,12 +210,13 @@ public struct HelperResponse: Codable, Sendable {
     public var ok: Bool
     public var error: String?
     public var sleepDisabled: Bool?
-    public init(ok: Bool, error: String? = nil, sleepDisabled: Bool? = nil) {
-        self.ok = ok; self.error = error; self.sleepDisabled = sleepDisabled
+    public var version: String?
+    public init(ok: Bool, error: String? = nil, sleepDisabled: Bool? = nil, version: String? = lidrunVersion) {
+        self.ok = ok; self.error = error; self.sleepDisabled = sleepDisabled; self.version = version
     }
 }
 
-public let lidrunVersion = "0.1.0"
+public let lidrunVersion = "0.2.0"
 
 public enum LidrunJSON {
     public static let encoder: JSONEncoder = {
