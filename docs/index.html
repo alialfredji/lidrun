@@ -20,9 +20,9 @@
   base-design reference: surface = website (examples/04).
   Five decisions:
   1. Primary screen: this one page. Above the fold on 390x844: nav, two-line headline, lede, the install line with Copy.
-  2. Primary action: copy the install line. In the hero, in the nav ("Install" jumps to it) and in the final section.
+  2. Primary action: Download for Mac. In the hero, in the nav ("Install" jumps to it) and in the final section.
   3. Sheets: only the phone menu. Details live in <details> (FAQ).
-  4. Empty state / sample path: n/a. Screenshots are demo data, not anyone's real sessions.
+  4. Sample path: the menu and welcome window are clickable copies (assets/demo.js) with demo data, so people can try the app here.
   5. Explained numbers: none on the page beyond plain settings (20% battery, 30 seconds).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,6 +30,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/demo.css">
 <style>
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -71,15 +72,12 @@
   .get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   .get .small { max-width: 34ch; }
   .or { font-size: 15px; color: var(--fg-2); margin: 8px 0 -8px; }
-  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 
   /* screenshots */
   .media { display: grid; place-items: center; padding: 28px 20px; }
-  .media img { width: auto; height: auto; max-width: 100%; max-height: 560px; object-fit: contain; transition: none; }
-  .media.wide img { max-height: none; }
+  .media { border-radius: var(--r-xl); }
   .bg-sky { background: var(--case-sky); } .bg-sage { background: var(--case-sage); }
   .bg-sand { background: var(--case-sand); } .bg-blush { background: var(--case-blush); } .bg-lilac { background: var(--case-lilac); }
-  .hero-shot img { max-height: 520px; }
 
   /* sections */
   .section { box-shadow: inset 0 1px 0 var(--border); }
@@ -89,7 +87,6 @@
   .steps .n { font: 500 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-3); }
   .steps p, .feat p { color: var(--fg-2); max-width: 46ch; }
   .steps-shot { margin-top: 40px; }
-  .steps-shot img { max-height: 520px; }
 
   .feats { display: grid; gap: 56px; margin-top: 40px; }
   .feat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; }
@@ -103,27 +100,6 @@
   .cmd pre { flex: 1; min-width: 0; margin: 0; padding: 8px 0; font: 500 14px/22px var(--font-mono); color: var(--fg); overflow-x: auto; white-space: pre; }
   .cmd .btn { flex: none; min-height: 40px; padding: 0 14px; font-size: 14px; }
   .feat .cmd { margin: 0; }
-
-  /* screenshots open big on click */
-  .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-xl); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .zoom .media img { transition: transform 300ms var(--ease-out); }
-  .zoom:active .media img { transform: scale(.98); }
-  .zoom:focus-visible { outline: none; box-shadow: var(--focus); }
-  .zoom-hint { position: absolute; right: 14px; bottom: 14px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-elevated) 88%, transparent); color: var(--fg-2); box-shadow: var(--shadow-border); opacity: .9; transition: opacity var(--t-fast) var(--ease); }
-  .zoom-hint svg { width: 18px; height: 18px; }
-  .lb { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: 1fr auto; align-items: center; justify-items: center; gap: 12px; padding: max(16px, var(--safe-top)) 16px max(16px, var(--safe-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transition: opacity 200ms var(--ease); cursor: zoom-out; }
-  .lb.open { opacity: 1; }
-  .lb img { max-width: min(100%, 1100px); max-height: calc(100dvh - 120px); width: auto; height: auto; object-fit: contain; transform: scale(.94); transition: transform 320ms var(--ease-out); filter: drop-shadow(0 12px 40px rgba(0,0,0,.18)); }
-  .lb.open img { transform: none; }
-  .lb-bar { display: flex; align-items: center; gap: 8px; cursor: default; }
-  .lb-bar .btn { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
-  .lb-bar span { font-size: 14px; line-height: 20px; color: var(--fg-2); min-width: 0; text-align: center; padding: 0 8px; max-width: 46ch; }
-  .lb-bar .btn svg { width: 18px; height: 18px; }
-  @media (hover: hover) {
-    .zoom:hover .media img { transform: scale(1.03); }
-    .zoom:hover .zoom-hint { opacity: 1; color: var(--fg); }
-  }
-  @media (prefers-reduced-motion: reduce) { .zoom .media img, .lb, .lb img { transition: none; } }
 
   .faq { max-width: 720px; margin-top: 24px; }
   .faq details { padding: 6px 0; }
@@ -184,23 +160,17 @@
       <div id="install" class="get">
         <a class="btn btn-primary btn-lg" href="https://github.com/alialfredji/lidrun/releases/latest/download/Lidrun.dmg">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8.5M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>Download for Mac</a>
-        <span class="small">Open it and drag Lidrun to Applications. Free, signed and notarised by Apple. Needs macOS 14 or newer.</span>
+        <span class="small">Needs macOS 14 or newer.</span>
       </div>
-      <p class="or">Or install it from Terminal:</p>
+      <p class="or">Or in Terminal:</p>
       <div class="install">
         <code><span class="p">$ </span><span data-cmd>curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash</span></code>
         <button type="button" class="btn btn-soft" data-copy>Copy</button>
       </div>
-      <div class="cta-row">
-        <a class="link-quiet" href="https://github.com/alialfredji/lidrun">Source on GitHub
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-      </div>
     </div>
-    <div class="media bg-sky hero-shot">
-      <picture>
-        <source srcset="assets/img/menu-working-dark.webp" media="(prefers-color-scheme: dark)">
-        <img src="assets/img/menu-working.webp" width="408" height="525" alt="The lidrun menu: keeping the Mac awake while two agents work and one waits for you">
-      </picture>
+    <div class="media bg-sky demo-wrap">
+      <div data-demo="hero"></div>
+      <p class="demo-tip" aria-live="polite"></p>
     </div>
   </section>
 
@@ -208,12 +178,13 @@
     <div class="wrap">
       <h2><span class="muted">How it works.</span> Set it up once, then forget it.</h2>
       <ol class="steps">
-        <li><span class="n">1</span><h3>Download and open it</h3><p>Drag Lidrun to Applications, or paste the Terminal line. Both put it in place and open it.</p></li>
-        <li><span class="n">2</span><h3>Click Set up everything</h3><p>It connects Claude Code and Codex. It asks for your password once, so the Mac can stay on with the lid closed.</p></li>
-        <li><span class="n">3</span><h3>Close the lid</h3><p>The Mac stays awake while an agent works. As soon as they're all done, it goes back to normal sleep.</p></li>
+        <li><span class="n">1</span><h3>Download and open it</h3><p>It sits in your menu bar.</p></li>
+        <li><span class="n">2</span><h3>Click Set up everything</h3><p>It connects Claude Code and Codex, and asks for your password once.</p></li>
+        <li><span class="n">3</span><h3>Close the lid</h3><p>The Mac stays awake while an agent works. When they're all done, it sleeps.</p></li>
       </ol>
-      <div class="media bg-sand steps-shot">
-        <img src="assets/img/welcome.webp" width="672" height="718" alt="The lidrun welcome window with the Set up everything button">
+      <div class="media bg-sand steps-shot demo-wrap">
+        <div data-demo="welcome"></div>
+        <p class="demo-tip" aria-live="polite">Try it. Click <b>Set up everything</b>.</p>
       </div>
     </div>
   </section>
@@ -225,37 +196,36 @@
         <div class="feat">
           <div class="txt">
             <h3>See who needs you</h3>
-            <p>Orange when an agent waits for your OK or asks you a question. Blue when it's done and it's your turn. Those come first, and a hand shows in the menu bar.</p>
+            <p>Orange when an agent needs your OK. Blue when it's done and it's your turn. Those come first.</p>
           </div>
-          <div class="media bg-blush"><img src="assets/img/menu-waiting.webp" width="408" height="482" alt="The lidrun menu with one agent waiting for your OK"></div>
+          <div class="media bg-blush demo-wrap"><div data-demo="waiting"></div><p class="demo-tip" aria-live="polite"></p></div>
         </div>
         <div class="feat">
           <div class="txt">
             <h3>Go straight to the right tab</h3>
             <p>Click a session and lidrun opens its tab in Terminal, iTerm2, Ghostty, cmux or Warp. VS Code and Cursor open the project's window.</p>
-            <p>Each session shows the name Claude Code or Codex gave it, like "Fix the checkout flow".</p>
           </div>
-          <div class="media bg-lilac"><img src="assets/img/settings-agents.webp" width="812" height="664" alt="lidrun Settings, Agents page with Claude Code and Codex connected"></div>
+          <div class="media bg-lilac demo-wrap"><div data-demo="jump"></div><p class="demo-tip" aria-live="polite">Click a session.</p></div>
         </div>
         <div class="feat">
           <div class="txt">
             <h3>Sleeps when it should</h3>
             <ul>
               <li>Lets the Mac sleep when the battery hits 20%, or when it gets too hot. You pick both.</li>
-              <li>The screen can still turn off. Only the Mac stays up.</li>
-              <li>If lidrun ever stops, normal sleep comes back within 30 seconds. A crash can't leave your Mac awake in your bag.</li>
+              <li>The screen still turns off. Only the Mac stays up.</li>
+              <li>If lidrun stops, normal sleep is back within 30 seconds.</li>
             </ul>
           </div>
-          <div class="media bg-sage"><img src="assets/img/menu-battery.webp" width="408" height="537" alt="The lidrun menu letting the Mac sleep because the battery hit 20%"></div>
+          <div class="media bg-sage demo-wrap"><div data-demo="battery"></div><p class="demo-tip" aria-live="polite"></p></div>
         </div>
         <div class="feat">
           <div class="txt">
             <h3>Instead of caffeinate</h3>
-            <p>Stay awake for 1, 3 or 8 hours, or until you turn it off. It also works with the lid closed, and still lets go at your battery floor.</p>
+            <p>Stay awake for 1, 3 or 8 hours, or until you turn it off. Works with the lid closed too.</p>
             <p>Or from Terminal:</p>
             <div class="cmd"><pre data-cmd>lidrun stay-awake 90</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div>
           </div>
-          <div class="media bg-sand"><img src="assets/img/menu-always.webp" width="408" height="439" alt="The lidrun menu with Stay awake on until you turn it off"></div>
+          <div class="media bg-sand demo-wrap"><div data-demo="stay"></div><p class="demo-tip" aria-live="polite"></p></div>
         </div>
       </div>
     </div>
@@ -268,19 +238,19 @@
         <details><summary>Is it safe to put a running MacBook in a bag?</summary>
           <p>It gets warm. That's why lidrun lets the Mac sleep when it gets too hot or the battery hits your floor. Keep those rules on.</p></details>
         <details><summary>Does anything leave my Mac?</summary>
-          <p>No. No account, no server, no analytics. The code is open on GitHub.</p></details>
+          <p>No. No account, no server, no tracking. The code is open on GitHub.</p></details>
         <details><summary>Which agents does it work with?</summary>
-          <p>Claude Code and Codex. lidrun adds a small hook to each, and leaves your other hooks alone. In Codex, type <code>/hooks</code> once and approve lidrun.</p></details>
+          <p>Claude Code and Codex. lidrun adds a small setting to each so it knows when they work. Your other settings stay as they are. In Codex, type <code>/hooks</code> once and approve lidrun.</p></details>
         <details><summary>Why does it ask for my password?</summary>
-          <p>macOS always sleeps when the lid closes. To stop that, lidrun installs a small helper that runs as admin. It only keeps the Mac up while lidrun checks in, and goes back to normal sleep the moment it doesn't.</p></details>
+          <p>macOS always sleeps when the lid closes. To stop that, lidrun installs a small helper, and that needs your password once.</p></details>
         <details><summary>Will macOS let me open it?</summary>
-          <p>Yes. The app is signed and notarised by Apple, so it opens like any other Mac app. The first time, macOS asks if you want to open an app from the internet. Click Open.</p></details>
+          <p>Yes. Apple has checked it, so it opens like any other app. The first time, macOS asks if you want to open it. Click Open.</p></details>
         <details><summary>How do I update or remove it?</summary>
           <p>Run the same install line again to update. To remove it, open Settings, About, Uninstall. Or in Terminal:</p>
           <div class="cmd"><pre data-cmd>lidrun uninstall everything
 rm -rf /Applications/Lidrun.app</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div></details>
         <details><summary>Do you have a Raycast extension?</summary>
-          <p>Yes. If you use Raycast, you can install it after the app. It lets you turn lidrun on or off, stay awake, see your agents and jump to their tab from the keyboard. In Terminal:</p>
+          <p>Yes. If you use Raycast, install it after the app. In Terminal:</p>
           <div class="cmd"><pre data-cmd>git clone https://github.com/alialfredji/lidrun.git
 cd lidrun/raycast
 npm install &amp;&amp; npm run dev</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div>
@@ -318,6 +288,7 @@ npm install &amp;&amp; npm run dev</pre><button type="button" class="btn btn-sof
 
 <script type="module">
 import { openSheet, closeSheet, revealWords, copyText, toast } from "./assets/kit.js";
+import { mountMenu, mountWelcome, mountJump } from "./assets/demo.js";
 revealWords();
 
 const nav = document.getElementById("nav");
@@ -332,62 +303,51 @@ document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("clic
   setTimeout(() => (b.textContent = "Copy"), 2000);
 }));
 
-/* screenshots: click to see them full size, arrows or swipe to move between them */
-const ZOOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
-const big = (img) => img.currentSrc.replace(/assets\/img\/(.+)\.webp$/, "screenshots/$1.png");
-const shots = [...document.querySelectorAll(".media img")];
-shots.forEach((img, i) => {
-  const media = img.closest(".media");
-  const b = document.createElement("button");
-  b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", "Open full size: " + img.alt);
-  media.replaceWith(b); b.append(media);
-  media.insertAdjacentHTML("beforeend", `<span class="zoom-hint">${ZOOM}</span>`);
-  b.addEventListener("click", () => openShot(i, b));
-});
-let lb = null, at = 0, opener = null;
-const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-function show(i) {
-  at = (i + shots.length) % shots.length;
-  const img = lb.querySelector("img");
-  img.src = big(shots[at]); img.alt = shots[at].alt;
-  lb.querySelector("[data-cap]").textContent = shots[at].alt;
-}
-function openShot(i, from) {
-  opener = from;
-  lb = document.createElement("div");
-  lb.className = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true"); lb.setAttribute("aria-label", "Screenshot");
-  lb.innerHTML = `<img alt=""><div class="lb-bar">
-    <button type="button" class="btn btn-secondary btn-icon" data-prev aria-label="Previous screenshot">${icon("M15 6l-6 6 6 6")}</button>
-    <span data-cap></span>
-    <button type="button" class="btn btn-secondary btn-icon" data-next aria-label="Next screenshot">${icon("M9 6l6 6-6 6")}</button>
-    <button type="button" class="btn btn-primary btn-icon" data-close aria-label="Close">${icon("M6 6l12 12M18 6L6 18")}</button></div>`;
-  document.body.append(lb); document.documentElement.style.overflow = "hidden";
-  show(i);
-  requestAnimationFrame(() => lb.classList.add("open"));
-  lb.querySelector("[data-close]").focus();
-  lb.addEventListener("click", (e) => {
-    if (e.target.closest("[data-prev]")) return show(at - 1);
-    if (e.target.closest("[data-next]")) return show(at + 1);
-    if (e.target.closest("[data-close]") || !e.target.closest(".lb-bar")) closeShot();
-  });
-  let x0 = null;
-  lb.addEventListener("pointerdown", (e) => { x0 = e.pointerType === "mouse" ? null : e.clientX; });
-  lb.addEventListener("pointerup", (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) { show(at + (e.clientX < x0 ? 1 : -1)); lb.dataset.swiped = "1"; setTimeout(() => delete lb?.dataset.swiped, 350); } x0 = null; });
-  lb.addEventListener("click", (e) => { if (lb?.dataset.swiped) e.stopImmediatePropagation(); }, true);
-}
-function closeShot() {
-  if (!lb) return;
-  const el = lb; lb = null; el.classList.remove("open");
-  document.documentElement.style.overflow = "";
-  setTimeout(() => el.remove(), 200); opener?.focus({ preventScroll: true });
-}
-addEventListener("keydown", (e) => {
-  if (!lb) return;
-  if (e.key === "Escape") closeShot();
-  else if (e.key === "ArrowRight") show(at + 1);
-  else if (e.key === "ArrowLeft") show(at - 1);
-  else if (e.key === "Tab") { const f = [...lb.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
-});
+/* clickable copies of the app, demo data only */
+const demo = (k) => document.querySelector(`[data-demo="${k}"]`);
+const tipOf = (k) => demo(k).parentElement.querySelector(".demo-tip");
+const RUNS = [
+  { t: "Fix the checkout flow", where: "web-app", st: "working", age: "42m" },
+  { t: "Add rate limiting to the API", where: "api", st: "working", age: "17m" },
+  { t: "Update the README", where: "docs", st: "idle", age: "2h 0m" },
+];
+const hero = mountMenu(demo("hero"), { state: { runs: RUNS }, tip: tipOf("hero"),
+  hint: "Try it. Everything here is clickable." });
+/* a few seconds after you see it, an agent asks for your OK */
+new IntersectionObserver((es, io) => {
+  if (!es[0].isIntersecting) return;
+  io.disconnect();
+  setTimeout(() => hero.set((s) => { const r = s.runs[1]; if (r.st === "working") { r.st = "waiting"; r.age = "0m"; } }, 1,
+    "<b>An agent needs your OK.</b> It moves to the top, and a hand shows in the menu bar. Click it."), 3500);
+}, { threshold: 0.6 }).observe(demo("hero"));
+
+mountWelcome(demo("welcome"), { tip: tipOf("welcome"), icon: "assets/img/icon-256.png" });
+
+mountMenu(demo("waiting"), { tip: tipOf("waiting"), hint: "Click a session to answer it.",
+  parts: ["bar", "head", "agents"],
+  state: { runs: [
+    { t: "Fix the checkout flow", where: "web-app", st: "waiting", age: "2m" },
+    { t: "Add rate limiting to the API", where: "api", st: "idle", age: "30m" },
+    { t: "Write tests for billing", where: "billing", st: "working", age: "8m" },
+  ] } });
+
+const L = (...x) => x.map((l) => `<p>${l}</p>`);
+mountJump(demo("jump"), { tip: tipOf("jump"), app: "Warp", runs: [
+  { t: "Fix the checkout flow", where: "web-app", st: "working", age: "42m", lines: {
+    working: L('<span class="dim">~/web-app</span>', '<span class="b">&gt;</span> Fix the checkout flow', '<span class="g">●</span> Editing checkout.ts…') } },
+  { t: "Add rate limiting to the API", where: "api", st: "waiting", age: "1m", lines: {
+    waiting: L('<span class="dim">~/api</span>', '<span class="b">&gt;</span> Add rate limiting to the API', '<span class="o">?</span> Allow running the tests? <span class="dim">(y/n)</span>'),
+    working: L('<span class="dim">~/api</span>', '<span class="b">&gt;</span> Add rate limiting to the API', '<span class="g">●</span> Running the tests…') } },
+  { t: "Update the README", where: "docs", st: "idle", age: "2h 0m", lines: {
+    idle: L('<span class="dim">~/docs</span>', '<span class="b">&gt;</span> Update the README', '<span class="g">✓</span> Done. Anything else?'),
+    working: L('<span class="dim">~/docs</span>', '<span class="b">&gt;</span> Also add an install section', '<span class="g">●</span> Writing…') } },
+] });
+
+mountMenu(demo("battery"), { tip: tipOf("battery"), hint: "Drag the battery below 20%. Or click <b>Normal</b> to heat it up.",
+  parts: ["bar", "head", "stats"], state: { battery: 34, runs: RUNS } });
+
+mountMenu(demo("stay"), { tip: tipOf("stay"), hint: "No agents running. Click <b>Stay awake</b>, or the arrow for a set time.",
+  parts: ["bar", "head", "agents", "tiles"], state: { runs: [] } });
 
 const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
 document.getElementById("menu").addEventListener("click", () => {
