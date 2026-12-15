@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds dist/Lidrun.app (menu bar app + the lidrun CLI inside it) and dist/Lidrun.zip.
-# Universal (Apple Silicon + Intel). Signed ad hoc; not notarized.
+# Universal (Apple Silicon + Intel). Ad hoc by default; scripts/release.sh signs with a
+# Developer ID and notarizes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(grep -o 'lidrunVersion = "[^"]*"' Sources/LidrunCore/Models.swift | cut -d'"' -f2)"
@@ -61,7 +62,12 @@ PLIST
 # Ad hoc by default. Set LIDRUN_SIGN_IDENTITY (e.g. "Apple Development: Your Name") for your own
 # installs: macOS then keeps the Accessibility permission across updates.
 SIGN_ID="${LIDRUN_SIGN_IDENTITY:--}"
-codesign --force --sign "$SIGN_ID" "$APP/Contents/Resources/bin/lidrun"
-codesign --force --sign "$SIGN_ID" "$APP"
+SIGN_FLAGS=(--force --sign "$SIGN_ID")
+if [[ "$SIGN_ID" == "Developer ID Application:"* ]]; then
+  # Notarization needs the hardened runtime and a secure timestamp.
+  SIGN_FLAGS+=(--options runtime --timestamp)
+fi
+codesign "${SIGN_FLAGS[@]}" "$APP/Contents/Resources/bin/lidrun"
+codesign "${SIGN_FLAGS[@]}" --entitlements Resources/Lidrun.entitlements "$APP"
 (cd dist && ditto -c -k --keepParent Lidrun.app Lidrun.zip)
 echo "built $APP and dist/Lidrun.zip ($VERSION, $(lipo -archs "$APP/Contents/MacOS/LidrunMenu"))"

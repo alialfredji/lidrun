@@ -68,6 +68,9 @@
   .install code .p { color: var(--fg-3); user-select: none; }
   .install .btn { flex: none; min-width: 84px; }
   .install .btn svg { width: 16px; height: 16px; }
+  .get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .get .small { max-width: 34ch; }
+  .or { font-size: 15px; color: var(--fg-2); margin: 8px 0 -8px; }
   .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 
   /* screenshots */
@@ -178,12 +181,17 @@
     <div class="hero-copy">
       <h1 class="display reveal"><span class="muted">Close the lid.</span> Your agents keep working.</h1>
       <p class="lede">A free menu bar app for your Mac. Claude Code and Codex keep running when you close your MacBook. When they're done, the Mac sleeps again.</p>
-      <div id="install" class="install">
+      <div id="install" class="get">
+        <a class="btn btn-primary btn-lg" href="https://github.com/alialfredji/lidrun/releases/latest/download/Lidrun.dmg">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8.5M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>Download for Mac</a>
+        <span class="small">Open it and drag Lidrun to Applications. Free, signed and notarised by Apple. Needs macOS 14 or newer.</span>
+      </div>
+      <p class="or">Or install it from Terminal:</p>
+      <div class="install">
         <code><span class="p">$ </span><span data-cmd>curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash</span></code>
-        <button type="button" class="btn btn-primary" data-copy>Copy</button>
+        <button type="button" class="btn btn-soft" data-copy>Copy</button>
       </div>
       <div class="cta-row">
-        <span class="small">Paste it in Terminal. Needs macOS 14 or newer.</span>
         <a class="link-quiet" href="https://github.com/alialfredji/lidrun">Source on GitHub
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       </div>
@@ -200,7 +208,7 @@
     <div class="wrap">
       <h2><span class="muted">How it works.</span> Set it up once, then forget it.</h2>
       <ol class="steps">
-        <li><span class="n">1</span><h3>Paste the line in Terminal</h3><p>It puts Lidrun in Applications and opens it.</p></li>
+        <li><span class="n">1</span><h3>Download and open it</h3><p>Drag Lidrun to Applications, or paste the Terminal line. Both put it in place and open it.</p></li>
         <li><span class="n">2</span><h3>Click Set up everything</h3><p>It connects Claude Code and Codex. It asks for your password once, so the Mac can stay on with the lid closed.</p></li>
         <li><span class="n">3</span><h3>Close the lid</h3><p>The Mac stays awake while an agent works. As soon as they're all done, it goes back to normal sleep.</p></li>
       </ol>
@@ -265,8 +273,8 @@
           <p>Claude Code and Codex. lidrun adds a small hook to each, and leaves your other hooks alone. In Codex, type <code>/hooks</code> once and approve lidrun.</p></details>
         <details><summary>Why does it ask for my password?</summary>
           <p>macOS always sleeps when the lid closes. To stop that, lidrun installs a small helper that runs as admin. It only keeps the Mac up while lidrun checks in, and goes back to normal sleep the moment it doesn't.</p></details>
-        <details><summary>I downloaded the zip and macOS won't open it</summary>
-          <p>The app isn't notarised by Apple, so a browser download gets blocked. Use the Terminal line above. Or open System Settings, Privacy &amp; Security, scroll down and click Open Anyway.</p></details>
+        <details><summary>Will macOS let me open it?</summary>
+          <p>Yes. The app is signed and notarised by Apple, so it opens like any other Mac app. The first time, macOS asks if you want to open an app from the internet. Click Open.</p></details>
         <details><summary>How do I update or remove it?</summary>
           <p>Run the same install line again to update. To remove it, open Settings, About, Uninstall. Or in Terminal:</p>
           <div class="cmd"><pre data-cmd>lidrun uninstall everything
@@ -283,10 +291,14 @@ npm install &amp;&amp; npm run dev</pre><button type="button" class="btn btn-sof
 
   <section class="section">
     <div class="wrap final">
-      <h2><span class="muted">Free and open source.</span> One line to install.</h2>
+      <h2><span class="muted">Free and open source.</span> Close the lid tonight.</h2>
+      <div class="get">
+        <a class="btn btn-primary btn-lg" href="https://github.com/alialfredji/lidrun/releases/latest/download/Lidrun.dmg">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8.5M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>Download for Mac</a>
+      </div>
       <div class="install">
         <code><span class="p">$ </span><span data-cmd>curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash</span></code>
-        <button type="button" class="btn btn-primary" data-copy>Copy</button>
+        <button type="button" class="btn btn-soft" data-copy>Copy</button>
       </div>
     </div>
   </section>

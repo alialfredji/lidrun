@@ -18,7 +18,9 @@ With lidrun the Mac stays awake while an agent is working, then goes back to nor
 
 ## Install
 
-Paste this in Terminal:
+[**Download Lidrun for Mac**](https://github.com/alialfredji/lidrun/releases/latest/download/Lidrun.dmg), open it and drag Lidrun to Applications. It's signed and notarised by Apple.
+
+Or paste this in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash
@@ -190,10 +192,9 @@ rm -rf /Applications/Lidrun.app
 ## Notes
 
 - A MacBook working in a closed bag gets warm. The heat and battery rules are there for that; keep them on.
-- The app is signed ad hoc, not notarised by Apple. The install line above downloads it with `curl`, so macOS doesn't block it.
-  If you download the zip in a browser instead, right-click Lidrun and choose **Open** the first time.
-- Because of that ad hoc signature, macOS can forget the Accessibility switch after an update. If clicking a Warp session stops switching tabs, turn lidrun off and on again in System Settings > Privacy & Security > Accessibility.
-  Building it yourself? `LIDRUN_SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh` signs it with your own certificate, and the switch then survives updates.
+- Releases are signed with a Developer ID and notarised by Apple, so the download opens without a warning and macOS keeps the Accessibility switch across updates.
+  Maintainers: `./scripts/release.sh` builds, signs, notarises and staples `dist/Lidrun.zip` and `dist/Lidrun.dmg`.
+- Building it yourself? `LIDRUN_SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh` signs it with your own certificate, and the switch then survives updates.
 - Warp has no way for other apps to pick a tab, so lidrun presses ⌘1 to ⌘9 until the session's name shows. It reaches the first 9 tabs, and a split pane only when it has focus.
 - Built for macOS 26 (Liquid Glass) and still runs on macOS 14 and 15.
 
