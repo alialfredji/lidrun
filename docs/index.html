@@ -84,7 +84,7 @@
   .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 28px; }
   .steps li { display: grid; gap: 6px; align-content: start; }
   .steps .n { font: 500 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-3); }
-  .steps p, .feat p, .ray p { color: var(--fg-2); max-width: 46ch; }
+  .steps p, .feat p { color: var(--fg-2); max-width: 46ch; }
   .steps-shot { margin-top: 40px; }
   .steps-shot img { max-height: 520px; }
 
@@ -93,19 +93,39 @@
   .feat .txt { display: grid; gap: 10px; align-content: center; }
   .feat ul { margin: 6px 0 0; padding-left: 20px; color: var(--fg-2); display: grid; gap: 6px; max-width: 46ch; }
 
-  .ray { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 32px; }
-  .ray .txt { display: grid; gap: 14px; align-content: start; }
-  .ray table { border-collapse: collapse; font-size: 15px; line-height: 22px; }
-  .ray td { padding: 10px 0; box-shadow: inset 0 -1px 0 var(--border); vertical-align: top; }
-  .ray td:first-child { font-weight: 500; padding-right: 20px; white-space: nowrap; }
-  .ray td:last-child { color: var(--fg-2); }
-  pre.cmd { margin: 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--bg-elevated); box-shadow: var(--shadow-border); font: 500 13px/20px var(--font-mono); overflow-x: auto; white-space: pre; }
+
+  /* code: inline chips and copyable blocks */
+  p code, li code { font: 500 0.86em/1 var(--font-mono); padding: 3px 6px; border-radius: 6px; background: var(--bg-hover); color: var(--fg); white-space: nowrap; }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 14px; padding: 8px 8px 8px 16px; border-radius: var(--r-lg); background: var(--bg-elevated); box-shadow: var(--shadow-border); max-width: 640px; }
+  .cmd pre { flex: 1; min-width: 0; margin: 0; padding: 8px 0; font: 500 14px/22px var(--font-mono); color: var(--fg); overflow-x: auto; white-space: pre; }
+  .cmd .btn { flex: none; min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .feat .cmd { margin: 0; }
+
+  /* screenshots open big on click */
+  .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-xl); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .zoom .media img { transition: transform 300ms var(--ease-out); }
+  .zoom:active .media img { transform: scale(.98); }
+  .zoom:focus-visible { outline: none; box-shadow: var(--focus); }
+  .zoom-hint { position: absolute; right: 14px; bottom: 14px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-elevated) 88%, transparent); color: var(--fg-2); box-shadow: var(--shadow-border); opacity: .9; transition: opacity var(--t-fast) var(--ease); }
+  .zoom-hint svg { width: 18px; height: 18px; }
+  .lb { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: 1fr auto; align-items: center; justify-items: center; gap: 12px; padding: max(16px, var(--safe-top)) 16px max(16px, var(--safe-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transition: opacity 200ms var(--ease); cursor: zoom-out; }
+  .lb.open { opacity: 1; }
+  .lb img { max-width: min(100%, 1100px); max-height: calc(100dvh - 120px); width: auto; height: auto; object-fit: contain; transform: scale(.94); transition: transform 320ms var(--ease-out); filter: drop-shadow(0 12px 40px rgba(0,0,0,.18)); }
+  .lb.open img { transform: none; }
+  .lb-bar { display: flex; align-items: center; gap: 8px; cursor: default; }
+  .lb-bar .btn { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+  .lb-bar span { font-size: 14px; line-height: 20px; color: var(--fg-2); min-width: 0; text-align: center; padding: 0 8px; max-width: 46ch; }
+  .lb-bar .btn svg { width: 18px; height: 18px; }
+  @media (hover: hover) {
+    .zoom:hover .media img { transform: scale(1.03); }
+    .zoom:hover .zoom-hint { opacity: 1; color: var(--fg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .zoom .media img, .lb, .lb img { transition: none; } }
 
   .faq { max-width: 720px; margin-top: 24px; }
   .faq details { padding: 6px 0; }
   .faq summary { min-height: 48px; align-items: center; }
   .faq p { margin: 0 0 14px; }
-  .faq code { font: 500 14px var(--font-mono); }
 
   .final { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .final h2 { margin: 0 !important; }
@@ -132,8 +152,7 @@
     .feat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; }
     .feat:nth-child(even) .txt { order: 2; }
     .media { padding: 48px; }
-    .ray { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 64px; align-items: start; }
-  }
+    }
 </style>
 </head>
 <body class="site">
@@ -142,7 +161,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="#top" aria-label="lidrun, back to top"><img src="assets/img/icon-256.png" alt="" width="30" height="30">lidrun</a>
     <nav class="nav-links" aria-label="Page">
-      <a href="#how">How it works</a><a href="#features">Features</a><a href="#raycast">Raycast</a><a href="#faq">Questions</a>
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">Questions</a>
     </nav>
     <a class="btn btn-ghost btn-icon gh" href="https://github.com/alialfredji/lidrun" aria-label="lidrun on GitHub">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
@@ -225,33 +244,11 @@
           <div class="txt">
             <h3>Instead of caffeinate</h3>
             <p>Stay awake for 1, 3 or 8 hours, or until you turn it off. It also works with the lid closed, and still lets go at your battery floor.</p>
-            <p>From the terminal: <code>lidrun stay-awake 90</code>.</p>
+            <p>Or from Terminal:</p>
+            <div class="cmd"><pre data-cmd>lidrun stay-awake 90</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div>
           </div>
           <div class="media bg-sand"><img src="assets/img/menu-always.webp" width="408" height="439" alt="The lidrun menu with Stay awake on until you turn it off"></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="raycast">
-    <div class="wrap">
-      <h2><span class="muted">Raycast.</span> All of it from the keyboard.</h2>
-      <div class="ray">
-        <div class="txt">
-          <table>
-            <tr><td>Lidrun</td><td>On or off, lid closed, stay awake, battery and your agents.</td></tr>
-            <tr><td>Go to Agent</td><td>Your sessions, the ones that need you first. Enter opens the tab.</td></tr>
-            <tr><td>Turn Lidrun on or off</td><td>One keystroke, no window.</td></tr>
-            <tr><td>Stay Awake</td><td>1, 3 or 8 hours, or until you turn it off.</td></tr>
-            <tr><td>Lidrun Settings</td><td>Battery floor, heat and the rest.</td></tr>
-          </table>
-          <p>Install the app first, then add the extension:</p>
-          <pre class="cmd">git clone https://github.com/alialfredji/lidrun.git
-cd lidrun/raycast
-npm install &amp;&amp; npm run dev</pre>
-          <p class="small">Stop it with Ctrl+C when Raycast shows the commands. They stay.</p>
-        </div>
-        <div class="media bg-sky wide"><img src="assets/img/raycast.webp" width="750" height="475" alt="The Lidrun command in Raycast"></div>
       </div>
     </div>
   </section>
@@ -271,7 +268,15 @@ npm install &amp;&amp; npm run dev</pre>
         <details><summary>I downloaded the zip and macOS won't open it</summary>
           <p>The app isn't notarised by Apple, so a browser download gets blocked. Use the Terminal line above. Or open System Settings, Privacy &amp; Security, scroll down and click Open Anyway.</p></details>
         <details><summary>How do I update or remove it?</summary>
-          <p>Run the same install line again to update. To remove it, open Settings, About, Uninstall. Or run <code>lidrun uninstall everything</code> and delete the app.</p></details>
+          <p>Run the same install line again to update. To remove it, open Settings, About, Uninstall. Or in Terminal:</p>
+          <div class="cmd"><pre data-cmd>lidrun uninstall everything
+rm -rf /Applications/Lidrun.app</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div></details>
+        <details><summary>Do you have a Raycast extension?</summary>
+          <p>Yes. If you use Raycast, you can install it after the app. It lets you turn lidrun on or off, stay awake, see your agents and jump to their tab from the keyboard. In Terminal:</p>
+          <div class="cmd"><pre data-cmd>git clone https://github.com/alialfredji/lidrun.git
+cd lidrun/raycast
+npm install &amp;&amp; npm run dev</pre><button type="button" class="btn btn-soft" data-copy>Copy</button></div>
+          <p>When the commands show up in Raycast, press <kbd>Ctrl</kbd> <kbd>C</kbd> in Terminal. They stay.</p></details>
       </div>
     </div>
   </section>
@@ -315,11 +320,68 @@ document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("clic
   setTimeout(() => (b.textContent = "Copy"), 2000);
 }));
 
+/* screenshots: click to see them full size, arrows or swipe to move between them */
+const ZOOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+const big = (img) => img.currentSrc.replace(/assets\/img\/(.+)\.webp$/, "screenshots/$1.png");
+const shots = [...document.querySelectorAll(".media img")];
+shots.forEach((img, i) => {
+  const media = img.closest(".media");
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "zoom"; b.setAttribute("aria-label", "Open full size: " + img.alt);
+  media.replaceWith(b); b.append(media);
+  media.insertAdjacentHTML("beforeend", `<span class="zoom-hint">${ZOOM}</span>`);
+  b.addEventListener("click", () => openShot(i, b));
+});
+let lb = null, at = 0, opener = null;
+const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function show(i) {
+  at = (i + shots.length) % shots.length;
+  const img = lb.querySelector("img");
+  img.src = big(shots[at]); img.alt = shots[at].alt;
+  lb.querySelector("[data-cap]").textContent = shots[at].alt;
+}
+function openShot(i, from) {
+  opener = from;
+  lb = document.createElement("div");
+  lb.className = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true"); lb.setAttribute("aria-label", "Screenshot");
+  lb.innerHTML = `<img alt=""><div class="lb-bar">
+    <button type="button" class="btn btn-secondary btn-icon" data-prev aria-label="Previous screenshot">${icon("M15 6l-6 6 6 6")}</button>
+    <span data-cap></span>
+    <button type="button" class="btn btn-secondary btn-icon" data-next aria-label="Next screenshot">${icon("M9 6l6 6-6 6")}</button>
+    <button type="button" class="btn btn-primary btn-icon" data-close aria-label="Close">${icon("M6 6l12 12M18 6L6 18")}</button></div>`;
+  document.body.append(lb); document.documentElement.style.overflow = "hidden";
+  show(i);
+  requestAnimationFrame(() => lb.classList.add("open"));
+  lb.querySelector("[data-close]").focus();
+  lb.addEventListener("click", (e) => {
+    if (e.target.closest("[data-prev]")) return show(at - 1);
+    if (e.target.closest("[data-next]")) return show(at + 1);
+    if (e.target.closest("[data-close]") || !e.target.closest(".lb-bar")) closeShot();
+  });
+  let x0 = null;
+  lb.addEventListener("pointerdown", (e) => { x0 = e.pointerType === "mouse" ? null : e.clientX; });
+  lb.addEventListener("pointerup", (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) { show(at + (e.clientX < x0 ? 1 : -1)); lb.dataset.swiped = "1"; setTimeout(() => delete lb?.dataset.swiped, 350); } x0 = null; });
+  lb.addEventListener("click", (e) => { if (lb?.dataset.swiped) e.stopImmediatePropagation(); }, true);
+}
+function closeShot() {
+  if (!lb) return;
+  const el = lb; lb = null; el.classList.remove("open");
+  document.documentElement.style.overflow = "";
+  setTimeout(() => el.remove(), 200); opener?.focus({ preventScroll: true });
+}
+addEventListener("keydown", (e) => {
+  if (!lb) return;
+  if (e.key === "Escape") closeShot();
+  else if (e.key === "ArrowRight") show(at + 1);
+  else if (e.key === "ArrowLeft") show(at - 1);
+  else if (e.key === "Tab") { const f = [...lb.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+});
+
 const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
 document.getElementById("menu").addEventListener("click", () => {
   const s = openSheet({ title: "Menu",
     body: `<nav class="menu-list" aria-label="Page">
-      <a href="#how">How it works${chev}</a><a href="#features">Features${chev}</a><a href="#raycast">Raycast${chev}</a><a href="#faq">Questions${chev}</a><a href="https://github.com/alialfredji/lidrun">GitHub${chev}</a></nav>` });
+      <a href="#how">How it works${chev}</a><a href="#features">Features${chev}</a><a href="#faq">Questions${chev}</a><a href="https://github.com/alialfredji/lidrun">GitHub${chev}</a></nav>` });
   s.querySelectorAll('.menu-list a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     const target = document.querySelector(a.getAttribute("href"));
