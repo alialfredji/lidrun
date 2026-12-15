@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="lidrun">
+<meta name="format-detection" content="telephone=no">
+<title>lidrun: keep Claude Code and Codex running with the lid closed</title>
+<meta name="description" content="A free Mac menu bar app. Close your MacBook and Claude Code and Codex keep working. When they're done, the Mac sleeps again.">
+<meta property="og:title" content="lidrun">
+<meta property="og:description" content="Close the lid. Your agents keep working. A free Mac app for Claude Code and Codex.">
+<meta property="og:image" content="https://alialfredji.github.io/lidrun/assets/img/og.png">
+<meta property="og:url" content="https://alialfredji.github.io/lidrun/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/icon-256.png">
+<!--
+  base-design reference: surface = website (examples/04).
+  Five decisions:
+  1. Primary screen: this one page. Above the fold on 390x844: nav, two-line headline, lede, the install line with Copy.
+  2. Primary action: copy the install line. In the hero, in the nav ("Install" jumps to it) and in the final section.
+  3. Sheets: only the phone menu. Details live in <details> (FAQ).
+  4. Empty state / sample path: n/a. Screenshots are demo data, not anyone's real sessions.
+  5. Explained numbers: none on the page beyond plain settings (20% battery, 30 seconds).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body.site { font: 400 17px/1.55 var(--font-sans); }
+  [id] { scroll-margin-top: 76px; }
+  h3 { font: var(--t-h3); font-size: 19px; letter-spacing: var(--track-head); margin: 0; }
+  p { margin: 0; }
+  a { color: inherit; }
+  img { max-width: 100%; height: auto; }
+
+  /* nav */
+  .site-nav { top: 0; height: auto; padding-top: var(--safe-top); }
+  .nav-in { height: 60px; display: flex; align-items: center; gap: 8px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--fg); font-weight: 600; font-size: 19px; letter-spacing: var(--track-head); margin-right: auto; }
+  .logo img { width: 30px; height: 30px; }
+  .site-nav .nav-links { display: none; }
+  .site-nav .btn-primary { color: var(--fg-inverse); }
+  .gh svg { width: 20px; height: 20px; }
+  .menu-btn svg { width: 20px; height: 20px; }
+  .menu-list { display: grid; }
+  .menu-list a { min-height: 56px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 17px; font-weight: 500; box-shadow: inset 0 -1px 0 var(--border); }
+  .menu-list a svg { width: 16px; height: 16px; color: var(--fg-3); }
+  a.btn { text-decoration: none; }
+  .link-quiet { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--fg-2); text-decoration: none; font-size: 16px; font-weight: 500; }
+  .link-quiet svg { width: 16px; height: 16px; transition: transform var(--t-fast) var(--ease); }
+
+  /* hero */
+  .hero-site { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px 0 64px; }
+  .hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+  .small { font-size: 14px; line-height: 20px; color: var(--fg-3); }
+
+  /* install line */
+  .install { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: var(--r-lg); background: var(--bg-elevated); box-shadow: var(--shadow-border); max-width: 640px; }
+  .install code { flex: 1; min-width: 0; font: 500 14px/20px var(--font-mono); white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 12px 0; }
+  .install code::-webkit-scrollbar { display: none; }
+  .install code .p { color: var(--fg-3); user-select: none; }
+  .install .btn { flex: none; min-width: 84px; }
+  .install .btn svg { width: 16px; height: 16px; }
+  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+
+  /* screenshots */
+  .media { display: grid; place-items: center; padding: 28px 20px; }
+  .media img { width: auto; height: auto; max-width: 100%; max-height: 560px; object-fit: contain; transition: none; }
+  .media.wide img { max-height: none; }
+  .bg-sky { background: var(--case-sky); } .bg-sage { background: var(--case-sage); }
+  .bg-sand { background: var(--case-sand); } .bg-blush { background: var(--case-blush); } .bg-lilac { background: var(--case-lilac); }
+  .hero-shot img { max-height: 520px; }
+
+  /* sections */
+  .section { box-shadow: inset 0 1px 0 var(--border); }
+  .section h2 { max-width: 22ch; }
+  .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 28px; }
+  .steps li { display: grid; gap: 6px; align-content: start; }
+  .steps .n { font: 500 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-3); }
+  .steps p, .feat p, .ray p { color: var(--fg-2); max-width: 46ch; }
+  .steps-shot { margin-top: 40px; }
+  .steps-shot img { max-height: 520px; }
+
+  .feats { display: grid; gap: 56px; margin-top: 40px; }
+  .feat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; }
+  .feat .txt { display: grid; gap: 10px; align-content: center; }
+  .feat ul { margin: 6px 0 0; padding-left: 20px; color: var(--fg-2); display: grid; gap: 6px; max-width: 46ch; }
+
+  .ray { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 32px; }
+  .ray .txt { display: grid; gap: 14px; align-content: start; }
+  .ray table { border-collapse: collapse; font-size: 15px; line-height: 22px; }
+  .ray td { padding: 10px 0; box-shadow: inset 0 -1px 0 var(--border); vertical-align: top; }
+  .ray td:first-child { font-weight: 500; padding-right: 20px; white-space: nowrap; }
+  .ray td:last-child { color: var(--fg-2); }
+  pre.cmd { margin: 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--bg-elevated); box-shadow: var(--shadow-border); font: 500 13px/20px var(--font-mono); overflow-x: auto; white-space: pre; }
+
+  .faq { max-width: 720px; margin-top: 24px; }
+  .faq details { padding: 6px 0; }
+  .faq summary { min-height: 48px; align-items: center; }
+  .faq p { margin: 0 0 14px; }
+  .faq code { font: 500 14px var(--font-mono); }
+
+  .final { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .final h2 { margin: 0 !important; }
+  .foot { box-shadow: inset 0 1px 0 var(--border); padding: 32px 0 calc(32px + var(--safe-bottom)); font-size: 14px; line-height: 20px; color: var(--fg-3); }
+  .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .foot .logo { font-size: 16px; margin: 0; }
+  .foot .logo img { width: 24px; height: 24px; }
+  .foot nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .foot nav a { color: var(--fg-2); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+
+  @media (hover: hover) {
+    .site-nav .nav-links a:hover, .link-quiet:hover, .foot nav a:hover { color: var(--fg); }
+    .link-quiet:hover svg { transform: translateX(3px); }
+  }
+
+  @media (min-width: 761px) {
+    body.site { font-size: 18px; }
+    .menu-btn { display: none; }
+    .site-nav .nav-links { display: flex; gap: 4px; margin-right: 8px; }
+    .site-nav .nav-links a { min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: var(--r-sm); color: var(--fg-2); }
+    .hero-site { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 64px; padding: 72px 0 112px; }
+    .install code { font-size: 15px; }
+    .steps { grid-template-columns: repeat(3, 1fr); gap: 40px; }
+    .feat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; }
+    .feat:nth-child(even) .txt { order: 2; }
+    .media { padding: 48px; }
+    .ray { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 64px; align-items: start; }
+  }
+</style>
+</head>
+<body class="site">
+
+<header class="site-nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top" aria-label="lidrun, back to top"><img src="assets/img/icon-256.png" alt="" width="30" height="30">lidrun</a>
+    <nav class="nav-links" aria-label="Page">
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#raycast">Raycast</a><a href="#faq">Questions</a>
+    </nav>
+    <a class="btn btn-ghost btn-icon gh" href="https://github.com/alialfredji/lidrun" aria-label="lidrun on GitHub">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+    </a>
+    <a class="btn btn-primary" href="#install">Install</a>
+    <button type="button" class="btn btn-ghost btn-icon menu-btn" id="menu" aria-label="Menu" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="wrap hero-site">
+    <div class="hero-copy">
+      <h1 class="display reveal"><span class="muted">Close the lid.</span> Your agents keep working.</h1>
+      <p class="lede">A free menu bar app for your Mac. Claude Code and Codex keep running when you close your MacBook. When they're done, the Mac sleeps again.</p>
+      <div id="install" class="install">
+        <code><span class="p">$ </span><span data-cmd>curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash</span></code>
+        <button type="button" class="btn btn-primary" data-copy>Copy</button>
+      </div>
+      <div class="cta-row">
+        <span class="small">Paste it in Terminal. Needs macOS 14 or newer.</span>
+        <a class="link-quiet" href="https://github.com/alialfredji/lidrun">Source on GitHub
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      </div>
+    </div>
+    <div class="media bg-sky hero-shot">
+      <picture>
+        <source srcset="assets/img/menu-working-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="assets/img/menu-working.webp" width="408" height="525" alt="The lidrun menu: keeping the Mac awake while two agents work and one waits for you">
+      </picture>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <h2><span class="muted">How it works.</span> Set it up once, then forget it.</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><h3>Paste the line in Terminal</h3><p>It puts Lidrun in Applications and opens it.</p></li>
+        <li><span class="n">2</span><h3>Click Set up everything</h3><p>It connects Claude Code and Codex. It asks for your password once, so the Mac can stay on with the lid closed.</p></li>
+        <li><span class="n">3</span><h3>Close the lid</h3><p>The Mac stays awake while an agent works. As soon as they're all done, it goes back to normal sleep.</p></li>
+      </ol>
+      <div class="media bg-sand steps-shot">
+        <img src="assets/img/welcome.webp" width="672" height="718" alt="The lidrun welcome window with the Set up everything button">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <h2><span class="muted">What you get.</span> Awake only when it matters.</h2>
+      <div class="feats">
+        <div class="feat">
+          <div class="txt">
+            <h3>See who needs you</h3>
+            <p>Orange when an agent waits for your OK or asks you a question. Blue when it's done and it's your turn. Those come first, and a hand shows in the menu bar.</p>
+          </div>
+          <div class="media bg-blush"><img src="assets/img/menu-waiting.webp" width="408" height="482" alt="The lidrun menu with one agent waiting for your OK"></div>
+        </div>
+        <div class="feat">
+          <div class="txt">
+            <h3>Go straight to the right tab</h3>
+            <p>Click a session and lidrun opens its tab in Terminal, iTerm2, Ghostty, cmux or Warp. VS Code and Cursor open the project's window.</p>
+            <p>Each session shows the name Claude Code or Codex gave it, like "Fix the checkout flow".</p>
+          </div>
+          <div class="media bg-lilac"><img src="assets/img/settings-agents.webp" width="812" height="664" alt="lidrun Settings, Agents page with Claude Code and Codex connected"></div>
+        </div>
+        <div class="feat">
+          <div class="txt">
+            <h3>Sleeps when it should</h3>
+            <ul>
+              <li>Lets the Mac sleep when the battery hits 20%, or when it gets too hot. You pick both.</li>
+              <li>The screen can still turn off. Only the Mac stays up.</li>
+              <li>If lidrun ever stops, normal sleep comes back within 30 seconds. A crash can't leave your Mac awake in your bag.</li>
+            </ul>
+          </div>
+          <div class="media bg-sage"><img src="assets/img/menu-battery.webp" width="408" height="537" alt="The lidrun menu letting the Mac sleep because the battery hit 20%"></div>
+        </div>
+        <div class="feat">
+          <div class="txt">
+            <h3>Instead of caffeinate</h3>
+            <p>Stay awake for 1, 3 or 8 hours, or until you turn it off. It also works with the lid closed, and still lets go at your battery floor.</p>
+            <p>From the terminal: <code>lidrun stay-awake 90</code>.</p>
+          </div>
+          <div class="media bg-sand"><img src="assets/img/menu-always.webp" width="408" height="439" alt="The lidrun menu with Stay awake on until you turn it off"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="raycast">
+    <div class="wrap">
+      <h2><span class="muted">Raycast.</span> All of it from the keyboard.</h2>
+      <div class="ray">
+        <div class="txt">
+          <table>
+            <tr><td>Lidrun</td><td>On or off, lid closed, stay awake, battery and your agents.</td></tr>
+            <tr><td>Go to Agent</td><td>Your sessions, the ones that need you first. Enter opens the tab.</td></tr>
+            <tr><td>Turn Lidrun on or off</td><td>One keystroke, no window.</td></tr>
+            <tr><td>Stay Awake</td><td>1, 3 or 8 hours, or until you turn it off.</td></tr>
+            <tr><td>Lidrun Settings</td><td>Battery floor, heat and the rest.</td></tr>
+          </table>
+          <p>Install the app first, then add the extension:</p>
+          <pre class="cmd">git clone https://github.com/alialfredji/lidrun.git
+cd lidrun/raycast
+npm install &amp;&amp; npm run dev</pre>
+          <p class="small">Stop it with Ctrl+C when Raycast shows the commands. They stay.</p>
+        </div>
+        <div class="media bg-sky wide"><img src="assets/img/raycast.webp" width="750" height="475" alt="The Lidrun command in Raycast"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>Is it safe to put a running MacBook in a bag?</summary>
+          <p>It gets warm. That's why lidrun lets the Mac sleep when it gets too hot or the battery hits your floor. Keep those rules on.</p></details>
+        <details><summary>Does anything leave my Mac?</summary>
+          <p>No. No account, no server, no analytics. The code is open on GitHub.</p></details>
+        <details><summary>Which agents does it work with?</summary>
+          <p>Claude Code and Codex. lidrun adds a small hook to each, and leaves your other hooks alone. In Codex, type <code>/hooks</code> once and approve lidrun.</p></details>
+        <details><summary>Why does it ask for my password?</summary>
+          <p>macOS always sleeps when the lid closes. To stop that, lidrun installs a small helper that runs as admin. It only keeps the Mac up while lidrun checks in, and goes back to normal sleep the moment it doesn't.</p></details>
+        <details><summary>I downloaded the zip and macOS won't open it</summary>
+          <p>The app isn't notarised by Apple, so a browser download gets blocked. Use the Terminal line above. Or open System Settings, Privacy &amp; Security, scroll down and click Open Anyway.</p></details>
+        <details><summary>How do I update or remove it?</summary>
+          <p>Run the same install line again to update. To remove it, open Settings, About, Uninstall. Or run <code>lidrun uninstall everything</code> and delete the app.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap final">
+      <h2><span class="muted">Free and open source.</span> One line to install.</h2>
+      <div class="install">
+        <code><span class="p">$ </span><span data-cmd>curl -fsSL https://raw.githubusercontent.com/alialfredji/lidrun/main/install.sh | bash</span></code>
+        <button type="button" class="btn btn-primary" data-copy>Copy</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="lidrun, back to top"><img src="assets/img/icon-256.png" alt="" width="24" height="24">lidrun</a>
+    <nav aria-label="Links">
+      <a href="https://github.com/alialfredji/lidrun">GitHub</a>
+      <a href="https://github.com/alialfredji/lidrun/releases/latest">Releases</a>
+      <a href="https://github.com/alialfredji/lidrun/issues">Report a problem</a>
+      <span style="display:inline-flex;align-items:center;min-height:44px">MIT licence</span>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import { openSheet, closeSheet, revealWords, copyText, toast } from "./assets/kit.js";
+revealWords();
+
+const nav = document.getElementById("nav");
+const onScroll = () => nav.classList.toggle("scrolled", scrollY > 4);
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  const cmd = b.parentElement.querySelector("[data-cmd]").textContent;
+  await copyText(cmd);
+  b.textContent = "Copied";
+  toast("Copied. Paste it in Terminal.");
+  setTimeout(() => (b.textContent = "Copy"), 2000);
+}));
+
+const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
+document.getElementById("menu").addEventListener("click", () => {
+  const s = openSheet({ title: "Menu",
+    body: `<nav class="menu-list" aria-label="Page">
+      <a href="#how">How it works${chev}</a><a href="#features">Features${chev}</a><a href="#raycast">Raycast${chev}</a><a href="#faq">Questions${chev}</a><a href="https://github.com/alialfredji/lidrun">GitHub${chev}</a></nav>` });
+  s.querySelectorAll('.menu-list a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute("href"));
+    closeSheet();
+    setTimeout(() => { target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); history.replaceState(null, "", a.getAttribute("href")); }, 250);
+  }));
+});
+</script>
+</body>
+</html>
