@@ -43,6 +43,12 @@ enum AgentJump {
                             appURL: app.bundleURL, tty: tty, title: title, cwd: run.cwd, project: run.project)
         NSApp.yieldActivation(to: app)
         app.activate()
+        // Warp and other apps without a scripting API need Accessibility to switch tabs.
+        // Without it, ask once instead of silently stopping at the app.
+        if Jumper.needsAccessibility(target.bundleID) && !canControlWindows {
+            askForAccessibility()
+            return
+        }
         Task.detached(priority: .userInitiated) { Jumper.focus(target) }
     }
 
@@ -66,6 +72,12 @@ struct Target: Sendable {
 enum Jumper {
     static let editors: Set<String> = ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.todesktop.230313mzl4w4u92",
                                        "com.exafunction.windsurf", "com.vscodium", "dev.zed.Zed"]
+
+    static let scriptable: Set<String> = ["com.apple.Terminal", "com.googlecode.iterm2"]
+
+    static func needsAccessibility(_ bundleID: String) -> Bool {
+        !scriptable.contains(bundleID) && !editors.contains(bundleID)
+    }
 
     static func focus(_ t: Target) {
         switch t.bundleID {

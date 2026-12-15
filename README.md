@@ -55,6 +55,7 @@ Then open Lidrun and click **Install…** next to Lid-closed mode, or run `lidru
 - When an agent stops to ask you something, it holds for 5 more minutes, then lets the Mac sleep until you answer.
 - Lets the Mac sleep when the **battery hits 20%** or the Mac **gets too hot**. You pick both.
 - Shows each session by **its own name** ("Fix the checkout flow"), the same name Claude Code and Codex give it.
+- Shows **who needs you**: an orange "needs your OK" or "asking you something" when an agent waits on a permission or a question, and a blue "done, your turn" when it finished and waits for your reply. Those come first in the list, and a hand shows in the menu bar.
 - Click a session to **go straight to its tab**: Terminal, iTerm2, Ghostty and cmux by asking the app, Warp by switching tabs for you (needs Accessibility, one switch in Settings), VS Code and Cursor by opening the folder's window.
 - Stops holding when an agent goes quiet or its process exits.
 - Safety switch: if the helper hears nothing from lidrun for 30 seconds, normal sleep comes back and a closed Mac goes to sleep. A crash can't leave your Mac awake in your bag.
@@ -105,10 +106,33 @@ Click the menu bar icon, then **Settings…**
 
 The same settings from the terminal: `lidrun config` and `lidrun config set <key> <value>`.
 
+## Raycast
+
+![Lidrun in Raycast](docs/screenshots/raycast.png)
+
+The Raycast extension lives in [`raycast/`](raycast). It needs the Lidrun app.
+
+| Command | What it does |
+| --- | --- |
+| Lidrun | Everything in one list: on or off, lid closed, stay awake, battery and heat, and your agents. |
+| Go to Agent | Your sessions, the ones that need you first. Enter opens the right tab. |
+| Turn Lidrun on or off | One keystroke, no window. |
+| Stay Awake | 1, 3 or 8 hours, or until you turn it off. Keep the screen on too. |
+| Lidrun Settings | Battery floor, heat limit and the other settings in a form. |
+
+Install it from this repo:
+
+```sh
+cd raycast && npm install && npx ray build
+```
+
+Raycast talks to the app through `lidrun://` links (`lidrun://jump?id=…`, `lidrun://settings`), so going to a tab uses the app's Accessibility switch.
+
 ## Terminal
 
 ```
 lidrun status                  what's running and what the Mac will do
+lidrun agents                  agents with their session names and the app they run in
 lidrun on | off
 lidrun lid on | off            lid-closed mode
 lidrun stay-awake 90|always|off
@@ -167,6 +191,8 @@ rm -rf /Applications/Lidrun.app
 - The app is signed ad hoc, not notarised by Apple. The install line above downloads it with `curl`, so macOS doesn't block it.
   If you download the zip in a browser instead, right-click Lidrun and choose **Open** the first time.
 - Because of that ad hoc signature, macOS can forget the Accessibility switch after an update. If clicking a Warp session stops switching tabs, turn lidrun off and on again in System Settings > Privacy & Security > Accessibility.
+  Building it yourself? `LIDRUN_SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh` signs it with your own certificate, and the switch then survives updates.
+- Warp has no way for other apps to pick a tab, so lidrun presses ⌘1 to ⌘9 until the session's name shows. It reaches the first 9 tabs, and a split pane only when it has focus.
 - Built for macOS 26 (Liquid Glass) and still runs on macOS 14 and 15.
 
 ## Development

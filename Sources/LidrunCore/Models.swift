@@ -219,7 +219,7 @@ public struct HelperResponse: Codable, Sendable {
     }
 }
 
-public let lidrunVersion = "0.3.0"
+public let lidrunVersion = "0.4.0"
 
 public enum LidrunJSON {
     public static let encoder: JSONEncoder = {

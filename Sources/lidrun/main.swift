@@ -22,6 +22,8 @@ func usage() -> Never {
 
     Usage:
       lidrun status [--json]              what's running and what the Mac will do
+      lidrun agents [--json]              agents with their session names and the app they run in
+      lidrun forget <id>                  drop an agent from the list
       lidrun on | off                     turn lidrun on or off
       lidrun lid on | off                 keep running with the lid closed (needs the helper)
       lidrun stay-awake <minutes>|always|off
@@ -331,6 +333,37 @@ case "status":
     } catch {
         fail("the lidrun daemon isn't running (\(error)). Start it: lidrun daemon install")
     }
+
+case "agents":
+    // Agents with their session names and the app they run in. Used by the Raycast extension.
+    guard let s = daemonOrFail(DaemonRequest(op: "status")).status else { fail("no status") }
+    struct Agent: Encodable {
+        let id, agent, agentName, sessionID, status, project: String
+        let title, cwd, host, tool: String?
+        let pid: Int32?
+        let statusSince, lastEventAt: Date
+    }
+    let list = s.runs.map { r in
+        Agent(id: r.id, agent: r.agent.rawValue, agentName: r.agent.displayName, sessionID: r.sessionID,
+              status: r.status.rawValue, project: r.project, title: SessionTitles.shared.title(for: r), cwd: r.cwd,
+              host: r.pid.flatMap(ProcessTree.hostAppName), tool: r.toolInFlight, pid: r.pid,
+              statusSince: r.statusSince, lastEventAt: r.lastEventAt)
+    }
+    if rest.contains("--json") {
+        let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; e.dateEncodingStrategy = .iso8601
+        out(String(decoding: try! e.encode(list), as: UTF8.self))
+    } else if list.isEmpty {
+        out("no agents")
+    } else {
+        for a in list {
+            out("\(a.status.padding(toLength: 8, withPad: " ", startingAt: 0)) \(a.agentName): \(a.title ?? a.project) (\(a.project)\(a.host.map { ", in \($0)" } ?? ""))")
+        }
+    }
+
+case "forget":
+    guard let id = rest.first else { fail("usage: lidrun forget <agent id from `lidrun agents --json`>") }
+    _ = daemonOrFail(DaemonRequest(op: "forget", runID: id))
+    out("forgot \(id)")
 
 case "on", "off":
     var c = currentConfig(); c.enabled = cmd == "on"; setConfig(c)

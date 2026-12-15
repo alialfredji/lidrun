@@ -214,6 +214,34 @@ final class EngineTests: XCTestCase {
         XCTAssertNotNil(ProcessTree.path(getpid()))
     }
 
+    func testLateSubagentStopKeepsTurnFinished() {
+        let e = Engine()
+        e.apply(ev("UserPromptSubmit")); e.apply(ev("SubagentStart", at: 5)); e.apply(ev("Stop", at: 10))
+        e.apply(ev("SubagentStop", at: 60)) // a background helper finishes after the turn
+        XCTAssertEqual(e.runs.values.first?.status, .idle)
+        XCTAssertEqual(e.plan(now: t0.addingTimeInterval(60), snapshot: power, config: cfg, helperAvailable: true), .released)
+    }
+
+    func testQuestionToolIsWaitingNotWorking() throws {
+        let json = #"{"session_id":"q","hook_event_name":"PreToolUse","cwd":"/tmp/proj","tool_name":"AskUserQuestion"}"#
+        let q = try HookParser.parse(Data(json.utf8), agent: .claude, pid: nil, now: t0)
+        XCTAssertEqual(q.kind, .waiting)
+        let e = Engine(); e.apply(ev("UserPromptSubmit", "q")); e.apply(q)
+        XCTAssertEqual(e.runs.values.first?.status, .waiting)
+        XCTAssertEqual(e.runs.values.first?.toolInFlight, "AskUserQuestion")
+        e.apply(ev("PostToolUse", "q", at: 20, tool: "AskUserQuestion"))
+        XCTAssertEqual(e.runs.values.first?.status, .working)
+    }
+
+    func testNeedsYouSortsFirst() {
+        let e = Engine()
+        e.apply(ev("UserPromptSubmit", "a", at: 0)); e.apply(ev("Stop", "a", at: 5))
+        e.apply(ev("UserPromptSubmit", "b", at: 1))
+        e.apply(ev("PermissionRequest", "c", at: 2, tool: "Bash"))
+        XCTAssertEqual(e.sortedRuns.map(\.sessionID), ["c", "b", "a"])
+        XCTAssertNil(e.runs["claude:c"]?.toolInFlight) // permission, not a question
+    }
+
     func testParserReadsClaudePayload() throws {
         let json = #"{"session_id":"abc","hook_event_name":"PreToolUse","cwd":"/tmp/proj","tool_name":"Bash","transcript_path":"/x"}"#
         let e = try HookParser.parse(Data(json.utf8), agent: .claude, pid: 99, now: t0)

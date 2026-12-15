@@ -59,9 +59,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// lidrun:// links, used by the Raycast extension:
+    ///   lidrun://jump?id=<agent id>   go to that agent's tab
+    ///   lidrun://settings[?page=agents]
+    ///   lidrun://allow-tab-switching  ask for Accessibility
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated { for url in urls { LinkHandler.handle(url) } }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         MainActor.assumeIsolated { Windows.shared.showDefault() }
         return false
+    }
+}
+
+@MainActor
+enum LinkHandler {
+    static func handle(_ url: URL) {
+        guard url.scheme == "lidrun" else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ k: String) -> String? { items.first { $0.name == k }?.value }
+        switch url.host ?? "" {
+        case "jump":
+            guard let id = value("id"),
+                  let run = (try? DaemonClient.send(DaemonRequest(op: "status"), timeout: 2))?.status?.runs.first(where: { $0.id == id })
+            else { return }
+            AgentJump.show(run)
+        case "settings":
+            Windows.shared.showSettings(value("page").flatMap(SettingsPage.init(rawValue:)) ?? .general)
+        case "allow-tab-switching":
+            AgentJump.askForAccessibility()
+        default:
+            Windows.shared.showDefault()
+        }
     }
 }
 
@@ -144,12 +174,14 @@ struct LidrunMenuApp: App {
     @AppStorage("showAgentCount") private var showCount = true
 
     var working: Int { model.status?.runs.filter { $0.status == .working }.count ?? 0 }
+    var needsYou: Bool { model.status?.runs.contains { $0.status == .waiting } ?? false }
 
     var body: some Scene {
         MenuBarExtra {
             Panel(model: model)
         } label: {
             Image(nsImage: MenuIcon.image(iconKind))
+            if showCount, needsYou { Image(systemName: "hand.raised.fill") }
             if showCount, working > 0 { Text("\(working)") }
         }
         .menuBarExtraStyle(.window)

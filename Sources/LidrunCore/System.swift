@@ -82,6 +82,20 @@ public enum ProcessTree {
     }
 
     /// The terminal device a process runs on, e.g. /dev/ttys004. Nil for background processes.
+    /// The app an agent runs inside ("Warp", "Ghostty"), from the first ".app" up its process tree.
+    public static func hostAppName(_ pid: Int32) -> String? {
+        var cur = pid
+        for _ in 0..<24 {
+            if let p = path(cur), let r = p.range(of: ".app/") {
+                let name = (String(p[..<r.lowerBound]) as NSString).lastPathComponent
+                if !name.isEmpty { return name }
+            }
+            guard let i = info(cur), i.ppid > 1, i.ppid != cur else { return nil }
+            cur = i.ppid
+        }
+        return nil
+    }
+
     public static func tty(_ pid: Int32) -> String? {
         var bsd = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)

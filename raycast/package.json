@@ -1,0 +1,83 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "lidrun",
+  "title": "Lidrun",
+  "description": "See your Claude Code and Codex agents, jump to the right tab, turn lidrun on or off, keep the Mac awake and change settings. Needs the Lidrun app.",
+  "icon": "icon.png",
+  "author": "alialfredji",
+  "categories": ["Developer Tools", "System"],
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "commands": [
+    {
+      "name": "lidrun",
+      "title": "Lidrun",
+      "subtitle": "Lidrun",
+      "description": "Everything in one place: on or off, stay awake, battery and heat, and your agents.",
+      "mode": "view",
+      "keywords": ["lid", "awake", "caffeinate", "sleep", "agents", "claude", "codex"]
+    },
+    {
+      "name": "agents",
+      "title": "Go to Agent",
+      "subtitle": "Lidrun",
+      "description": "Your Claude Code and Codex sessions. The ones that need you come first. Enter opens the right tab.",
+      "mode": "view",
+      "keywords": ["claude", "codex", "session", "tab", "warp", "jump"]
+    },
+    {
+      "name": "toggle-lidrun",
+      "title": "Turn Lidrun on or off",
+      "subtitle": "Lidrun",
+      "description": "On: lidrun keeps the Mac awake while agents work. Off: the Mac sleeps as usual.",
+      "mode": "no-view"
+    },
+    {
+      "name": "stay-awake",
+      "title": "Stay Awake",
+      "subtitle": "Lidrun",
+      "description": "Keep the Mac awake for a while or until you turn it off, agents or not. Like caffeinate.",
+      "mode": "view",
+      "keywords": ["caffeinate", "awake", "amphetamine", "sleep"]
+    },
+    {
+      "name": "settings",
+      "title": "Lidrun Settings",
+      "subtitle": "Lidrun",
+      "description": "Battery floor, heat limit, lid closed, keep screen on and the other lidrun settings.",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "lidrunPath",
+      "title": "lidrun CLI Path",
+      "description": "Leave empty to use ~/.local/bin/lidrun or the one inside /Applications/Lidrun.app.",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "~/.local/bin/lidrun"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.13.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "react": "^19.3.1",
+    "typescript": "^5.4.5"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings scripts/unit-test.ts && env -i HOME=\"$HOME\" \"$(command -v node)\" --no-warnings scripts/env-test.ts",
+    "install:local": "ray build"
+  }
+}

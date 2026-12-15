@@ -43,6 +43,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>lidrun</string>
   <key>CFBundleIconName</key><string>lidrun</string>
   <key>NSAppleEventsUsageDescription</key><string>lidrun asks your terminal which tab an agent runs in, so it can take you straight there.</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>com.lidrun.menu</string>
+    <key>CFBundleURLSchemes</key><array><string>lidrun</string></array>
+  </dict></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
@@ -54,7 +58,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$APP/Contents/Resources/bin/lidrun"
-codesign --force --sign - "$APP"
+# Ad hoc by default. Set LIDRUN_SIGN_IDENTITY (e.g. "Apple Development: Your Name") for your own
+# installs: macOS then keeps the Accessibility permission across updates.
+SIGN_ID="${LIDRUN_SIGN_IDENTITY:--}"
+codesign --force --sign "$SIGN_ID" "$APP/Contents/Resources/bin/lidrun"
+codesign --force --sign "$SIGN_ID" "$APP"
 (cd dist && ditto -c -k --keepParent Lidrun.app Lidrun.zip)
 echo "built $APP and dist/Lidrun.zip ($VERSION, $(lipo -archs "$APP/Contents/MacOS/LidrunMenu"))"

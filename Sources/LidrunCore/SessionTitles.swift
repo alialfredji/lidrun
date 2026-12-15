@@ -1,11 +1,11 @@
 import Foundation
-import LidrunCore
+
 
 /// The name each agent gives a session, e.g. "Fix the login bug".
 /// Claude Code keeps it in the session transcript ("aiTitle", or "customTitle" after /rename)
 /// and also shows it as the terminal tab title. Codex keeps it in ~/.codex/session_index.jsonl.
-final class SessionTitles: @unchecked Sendable {
-    static let shared = SessionTitles()
+public final class SessionTitles: @unchecked Sendable {
+    public static let shared = SessionTitles()
 
     private let lock = NSLock()
     private var cache: [String: (title: String?, checked: Date)] = [:]
@@ -13,7 +13,7 @@ final class SessionTitles: @unchecked Sendable {
     private let home = FileManager.default.homeDirectoryForCurrentUser
 
     /// Cached title. Looks again at most every 15 seconds per session.
-    func title(for run: Run) -> String? {
+    public func title(for run: Run) -> String? {
         lock.lock()
         if let c = cache[run.id], Date().timeIntervalSince(c.checked) < 15 { lock.unlock(); return c.title }
         lock.unlock()

@@ -59,7 +59,7 @@ extension RunStatus {
         switch self {
         case .working: return .green
         case .waiting: return .orange
-        case .idle: return Color.secondary.opacity(0.45)
+        case .idle: return .blue
         }
     }
 }
@@ -68,8 +68,8 @@ extension Run {
     var stateText: String {
         switch status {
         case .working: return toolInFlight.map { "running \($0)" } ?? "working"
-        case .waiting: return "waiting for you"
-        case .idle: return "idle"
+        case .waiting: return toolInFlight == nil ? "needs your OK" : "asking you something"
+        case .idle: return "done, your turn"
         }
     }
     var sinceText: String {

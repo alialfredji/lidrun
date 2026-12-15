@@ -68,7 +68,7 @@ struct Panel: View {
         case .off: return "Your Mac sleeps as usual."
         case .holding:
             let working = s.runs.filter { $0.status == .working }.count
-            let what = working == 0 ? (s.stayAwakeUntil != nil ? "Stay awake is on" : "An agent is waiting for you")
+            let what = working == 0 ? (s.stayAwakeUntil != nil ? "Stay awake is on" : "An agent needs you")
                 : working == 1 ? "1 agent working" : "\(working) agents working"
             return s.plan.disableLidSleep ? "\(what). You can close the lid." : "\(what). Keep the lid open."
         case .blocked: return (s.plan.blockedBy ?? "").prefix(1).uppercased() + (s.plan.blockedBy ?? "").dropFirst() + "."
@@ -114,6 +114,15 @@ struct Panel: View {
                     Button("Forget This Session") { model.forget(run) }
                 }
             }
+            if !model.canControlWindows, model.hosts.values.contains(where: { $0.hasPrefix("Warp") }) {
+                Button { AgentJump.askForAccessibility() } label: {
+                    Label("Allow lidrun to open the right Warp tab…", systemImage: "lock.open")
+                        .font(.system(size: 12)).foregroundStyle(Color.accentColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(HoverRowStyle(radius: 10))
+                .help("Turn on Lidrun in Privacy and Security, Accessibility. Warp has no other way to switch tabs.")
+            }
             if s.runs.count > 5 {
                 Button { Windows.shared.showSettings(.agents) } label: {
                     Text("Show all \(s.runs.count) sessions…").font(.system(size: 12)).foregroundStyle(.secondary)
@@ -125,11 +134,13 @@ struct Panel: View {
 
     func agentCount(_ s: DaemonStatus) -> String {
         let working = s.runs.filter { $0.status == .working }.count
-        let waiting = s.runs.filter { $0.status == .waiting }.count
+        let needsYou = s.runs.filter { $0.status == .waiting }.count
+        let done = s.runs.filter { $0.status == .idle }.count
         var parts: [String] = []
+        if needsYou > 0 { parts.append("\(needsYou) need\(needsYou == 1 ? "s" : "") you") }
         if working > 0 { parts.append("\(working) working") }
-        if waiting > 0 { parts.append("\(waiting) waiting") }
-        return parts.isEmpty ? "\(s.runs.count) idle" : parts.joined(separator: ", ")
+        if done > 0 { parts.append("\(done) your turn") }
+        return parts.joined(separator: ", ")
     }
 
     // MARK: tiles

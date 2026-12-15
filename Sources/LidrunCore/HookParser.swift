@@ -19,16 +19,24 @@ public enum HookParser {
             ?? "unknown"
         let cwd = (obj["cwd"] as? String) ?? (obj["workspace_root"] as? String)
         let tool = obj["tool_name"] as? String
-        let kind = classify(name, notificationType: obj["notification_type"] as? String)
+        var kind = classify(name, notificationType: obj["notification_type"] as? String)
+        // A question or a plan to approve is the agent waiting for you, not working.
+        if kind == .toolStarted, let tool, askTools.contains(tool) { kind = .waiting }
         return HookEvent(agent: agent, sessionID: session, name: name, kind: kind, cwd: cwd, pid: pid, tool: tool, timestamp: now)
     }
+
+    /// Tools that stop and ask you something.
+    public static let askTools: Set<String> = ["AskUserQuestion", "ExitPlanMode", "request_user_input"]
 
     public static func classify(_ name: String, notificationType: String? = nil) -> EventKind {
         switch name.lowercased() {
         case "sessionstart": return .sessionStarted
-        case "userpromptsubmit", "beforesubmitprompt", "subagentstart", "subagentstop",
+        case "userpromptsubmit", "beforesubmitprompt", "subagentstart",
              "precompact", "postcompact", "posttoolbatch":
             return .working
+        // A background helper can finish after the main turn ended. That must not
+        // mark a finished session as working again.
+        case "subagentstop": return .ignored
         case "pretooluse": return .toolStarted
         case "posttooluse", "posttoolusefailure": return .toolFinished
         case "permissionrequest", "elicitation": return .waiting

@@ -14,7 +14,9 @@ public final class Engine {
     }
 
     public var sortedRuns: [Run] {
-        runs.values.sorted { ($0.status == .working ? 0 : $0.status == .waiting ? 1 : 2, $1.lastEventAt) < ($1.status == .working ? 0 : $1.status == .waiting ? 1 : 2, $0.lastEventAt) }
+        // Needs you first, then working, then finished. Newest first in each group.
+        func rank(_ r: Run) -> Int { r.status == .waiting ? 0 : r.status == .working ? 1 : 2 }
+        return runs.values.sorted { (rank($0), $1.lastEventAt) < (rank($1), $0.lastEventAt) }
     }
 
     // MARK: events
@@ -40,7 +42,9 @@ public final class Engine {
             set(.working); run.toolInFlight = e.tool ?? "tool"; run.toolCount += 1
         case .toolFinished:
             set(.working); run.toolInFlight = nil
-        case .waiting: set(.waiting)
+        case .waiting:
+            // Remember the question tool, so the menu can say "asking you something" vs "needs your OK".
+            set(.waiting); run.toolInFlight = e.tool.flatMap { HookParser.askTools.contains($0) ? $0 : nil }
         case .turnFinished:
             set(.idle); run.toolInFlight = nil
         case .sessionEnded, .ignored: break
