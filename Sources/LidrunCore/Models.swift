@@ -132,9 +132,12 @@ public struct PowerPlan: Codable, Equatable, Sendable {
     /// Why we hold (or why we let go). Plain words, shown to the user.
     public var reasons: [String]
     public var blockedBy: String?
+    /// Also keep the screen on (Stay awake with "keep the screen on"). Optional so older status JSON still decodes.
+    public var keepScreenOn: Bool?
 
-    public init(preventIdleSleep: Bool, disableLidSleep: Bool, reasons: [String], blockedBy: String?) {
+    public init(preventIdleSleep: Bool, disableLidSleep: Bool, reasons: [String], blockedBy: String?, keepScreenOn: Bool? = nil) {
         self.preventIdleSleep = preventIdleSleep; self.disableLidSleep = disableLidSleep; self.reasons = reasons; self.blockedBy = blockedBy
+        self.keepScreenOn = keepScreenOn
     }
 
     public static let released = PowerPlan(preventIdleSleep: false, disableLidSleep: false, reasons: [], blockedBy: nil)
@@ -216,7 +219,7 @@ public struct HelperResponse: Codable, Sendable {
     }
 }
 
-public let lidrunVersion = "0.2.0"
+public let lidrunVersion = "0.3.0"
 
 public enum LidrunJSON {
     public static let encoder: JSONEncoder = {

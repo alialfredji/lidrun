@@ -27,6 +27,10 @@ final class Model: ObservableObject {
     @Published var daemonInstalled = false
     /// Run id -> name of the app it runs in (Terminal, Ghostty, Cursor…).
     @Published var hosts: [String: String] = [:]
+    /// Run id -> the session's name ("Fix the login bug"), from the agent's own files.
+    @Published var titles: [String: String] = [:]
+    /// lidrun may read window titles and switch tabs (Accessibility).
+    @Published var canControlWindows = AXIsProcessTrusted()
 
     let demo: Bool
     private var timer: Timer?
@@ -41,8 +45,10 @@ final class Model: ObservableObject {
     }
 
     /// Demo model for screenshots: fixed data, no polling, no side effects.
-    init(demo status: DaemonStatus, setups: [AgentKind: AgentSetup], hosts: [String: String] = [:]) {
+    init(demo status: DaemonStatus, setups: [AgentKind: AgentSetup], hosts: [String: String] = [:], titles: [String: String] = [:]) {
         self.demo = true
+        self.titles = titles
+        self.canControlWindows = true
         self.status = status
         self.setups = setups
         self.hosts = hosts
@@ -109,6 +115,14 @@ final class Model: ObservableObject {
             if let app = AgentJump.hostApp(for: r), let name = app.localizedName { h[r.id] = name }
         }
         update(\.hosts, h)
+        update(\.canControlWindows, AXIsProcessTrusted())
+        let runs = status?.runs ?? []
+        Task.detached(priority: .utility) {
+            var t: [String: String] = [:]
+            for r in runs { if let title = SessionTitles.shared.title(for: r) { t[r.id] = title } }
+            let found = t
+            await MainActor.run { self.update(\.titles, found) }
+        }
     }
 
     private func update<T: Equatable>(_ kp: ReferenceWritableKeyPath<Model, T>, _ v: T) {

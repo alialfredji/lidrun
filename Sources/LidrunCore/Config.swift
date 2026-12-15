@@ -16,6 +16,8 @@ public struct LidrunConfig: Codable, Equatable, Sendable {
     public var staleInFlightMinutes: Int = 45
     /// Keep awake this long after an agent starts waiting for you.
     public var waitingGraceMinutes: Int = 5
+    /// While Stay awake is on, keep the screen on too (like caffeinate -d).
+    public var keepScreenOn: Bool = false
 
     public init() {}
 
@@ -41,6 +43,7 @@ public struct LidrunConfig: Codable, Equatable, Sendable {
         staleMinutes = try c.decodeIfPresent(Int.self, forKey: .staleMinutes) ?? d.staleMinutes
         staleInFlightMinutes = try c.decodeIfPresent(Int.self, forKey: .staleInFlightMinutes) ?? d.staleInFlightMinutes
         waitingGraceMinutes = try c.decodeIfPresent(Int.self, forKey: .waitingGraceMinutes) ?? d.waitingGraceMinutes
+        keepScreenOn = try c.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? d.keepScreenOn
     }
 
     /// Set one key from the CLI. Returns an error message or nil.
@@ -58,6 +61,7 @@ public struct LidrunConfig: Codable, Equatable, Sendable {
         case "staleMinutes": guard let i = int() else { return "use a number" }; staleMinutes = i
         case "staleInFlightMinutes": guard let i = int() else { return "use a number" }; staleInFlightMinutes = i
         case "waitingGraceMinutes": guard let i = int() else { return "use a number" }; waitingGraceMinutes = i
+        case "keepScreenOn": guard let b = bool() else { return "use on or off" }; keepScreenOn = b
         default: return "unknown key \(key)"
         }
         self = sanitized()

@@ -22,4 +22,7 @@ for scene in working waiting battery idle always; do shoot "$scene" "menu-$scene
 shoot working menu-working-dark dark
 for page in general agents safety about; do shoot "settings-$page" "settings-$page"; done
 shoot welcome welcome
-cp .build/icon/icon_1024.png docs/icon.png 2>/dev/null || true
+# The README icon, rendered the way macOS 26 draws it.
+ICTOOL="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+"$ICTOOL" Resources/lidrun.icon --export-image --output-file docs/icon.png --platform macOS \
+  --rendition Default --width 512 --height 512 --scale 2 >/dev/null && echo "wrote docs/icon.png"

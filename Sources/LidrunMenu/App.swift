@@ -10,6 +10,26 @@ enum Entry {
             MainActor.assumeIsolated { Demo.show(scene: a[i + 1]) }
             return
         }
+        // Debugging: LidrunMenu --jump <text>  goes to the session whose title, folder or id contains <text>.
+        if let i = a.firstIndex(of: "--jump"), a.count > i + 1 {
+            _ = NSApplication.shared
+            let q = a[i + 1].lowercased()
+            guard let runs = (try? DaemonClient.send(DaemonRequest(op: "status"), timeout: 2))?.status?.runs else {
+                print("background service not running"); exit(1)
+            }
+            let run = runs.first { r in
+                [SessionTitles.shared.title(for: r), r.cwd, r.sessionID].compactMap { $0?.lowercased() }.contains { $0.contains(q) }
+            }
+            guard let run else { print("no session matches \(q)"); exit(1) }
+            let title = SessionTitles.shared.title(for: run)
+            print("session \(run.sessionID.prefix(8)) title=\(title ?? "none") tty=\(run.pid.flatMap(ProcessTree.tty) ?? "none")")
+            MainActor.assumeIsolated {
+                if let app = AgentJump.hostApp(for: run) { print("host \(app.localizedName ?? "?") \(app.bundleIdentifier ?? "")") }
+                AgentJump.show(run)
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(4))
+            return
+        }
         // One copy only. A second launch (double-click in Finder) asks the running one to show itself.
         let me = ProcessInfo.processInfo.processIdentifier
         let bundleID = Bundle.main.bundleIdentifier ?? "com.lidrun.menu"
@@ -121,12 +141,16 @@ final class Windows: NSObject, NSWindowDelegate {
 struct LidrunMenuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @ObservedObject private var model = Model.shared
+    @AppStorage("showAgentCount") private var showCount = true
+
+    var working: Int { model.status?.runs.filter { $0.status == .working }.count ?? 0 }
 
     var body: some Scene {
         MenuBarExtra {
             Panel(model: model)
         } label: {
             Image(nsImage: MenuIcon.image(iconKind))
+            if showCount, working > 0 { Text("\(working)") }
         }
         .menuBarExtraStyle(.window)
     }

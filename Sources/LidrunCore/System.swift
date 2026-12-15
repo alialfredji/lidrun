@@ -42,16 +42,18 @@ public enum Sensors {
 // MARK: - Idle sleep assertion
 
 /// Holds PreventUserIdleSystemSleep: the Mac stays awake, the screen may still turn off.
+/// With `type: "PreventUserIdleDisplaySleep"` it keeps the screen on instead.
 public final class IdleSleepAssertion {
     private var id: IOPMAssertionID = 0
+    private let type: String
     public private(set) var isHeld = false
 
-    public init() {}
+    public init(type: String = "PreventUserIdleSystemSleep") { self.type = type }
 
     public func set(_ hold: Bool, reason: String) {
         if hold == isHeld { return }
         if hold {
-            let rc = IOPMAssertionCreateWithName("PreventUserIdleSystemSleep" as CFString,
+            let rc = IOPMAssertionCreateWithName(type as CFString,
                                                  IOPMAssertionLevel(kIOPMAssertionLevelOn),
                                                  reason as CFString, &id)
             isHeld = rc == kIOReturnSuccess
@@ -77,6 +79,17 @@ public enum ProcessTree {
             return String(decoding: bytes, as: UTF8.self)
         }
         return (Int32(bsd.pbi_ppid), name)
+    }
+
+    /// The terminal device a process runs on, e.g. /dev/ttys004. Nil for background processes.
+    public static func tty(_ pid: Int32) -> String? {
+        var bsd = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &bsd, size) == size else { return nil }
+        let dev = dev_t(bitPattern: bsd.e_tdev)
+        guard dev != dev_t(bitPattern: UInt32.max), let name = devname(dev, S_IFCHR) else { return nil }
+        let s = String(cString: name)
+        return s.hasPrefix("tty") ? "/dev/" + s : nil
     }
 
     public static func path(_ pid: Int32) -> String? {

@@ -100,6 +100,7 @@ public final class Engine {
         guard config.enabled else { return PowerPlan(preventIdleSleep: false, disableLidSleep: false, reasons: [], blockedBy: "lidrun is off") }
 
         var reasons: [String] = []
+        var stayingAwake = false
         let working = runs.values.filter { $0.status == .working }
         let grace = TimeInterval(config.waitingGraceMinutes * 60)
         let waiting = runs.values.filter { $0.status == .waiting && now.timeIntervalSince($0.statusSince) < grace }
@@ -112,9 +113,9 @@ public final class Engine {
         }
         if let until = stayAwakeUntil {
             if until >= Self.always {
-                reasons.append("kept awake until you turn it off")
+                reasons.append("kept awake until you turn it off"); stayingAwake = true
             } else if until > now {
-                reasons.append("stay awake until \(Self.clock(until))")
+                reasons.append("stay awake until \(Self.clock(until))"); stayingAwake = true
             } else {
                 stayAwakeUntil = nil
             }
@@ -126,7 +127,8 @@ public final class Engine {
         }
         return PowerPlan(preventIdleSleep: true,
                          disableLidSleep: config.lidClosedMode && helperAvailable,
-                         reasons: reasons, blockedBy: nil)
+                         reasons: reasons, blockedBy: nil,
+                         keepScreenOn: stayingAwake && config.keepScreenOn ? true : nil)
     }
 
     func blocker(now: Date, snapshot: SystemSnapshot, config: LidrunConfig) -> String? {

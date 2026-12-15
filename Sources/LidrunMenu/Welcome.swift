@@ -63,11 +63,11 @@ struct WelcomeView: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
                 if model.setupComplete {
-                    Button("Done") { finish() }.keyboardShortcut(.defaultAction).controlSize(.large)
+                    Button("Done") { finish() }.keyboardShortcut(.defaultAction).controlSize(.large).prominentGlass()
                 } else {
-                    Button("Later") { finish() }.controlSize(.large)
+                    Button("Later") { finish() }.controlSize(.large).glassButton()
                     Button(model.busy.contains("all") ? "Setting up…" : "Set up everything") { model.setupEverything() }
-                        .keyboardShortcut(.defaultAction).controlSize(.large)
+                        .keyboardShortcut(.defaultAction).controlSize(.large).prominentGlass()
                         .disabled(!model.busy.isEmpty || !model.inApplications)
                 }
             }
@@ -118,7 +118,7 @@ struct StepRow: View {
                 Label(t, systemImage: "checkmark.circle.fill")
                     .labelStyle(.titleAndIcon).foregroundStyle(.green).font(.system(size: 12, weight: .medium))
             case .action(let t):
-                Button(t, action: action)
+                Button(t, action: action).glassButton()
             case .unavailable(let t):
                 Text(t).font(.system(size: 12)).foregroundStyle(.secondary)
             case .busy:
@@ -135,8 +135,8 @@ struct Card<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.035)))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.primary.opacity(0.035)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
     }
 }
 

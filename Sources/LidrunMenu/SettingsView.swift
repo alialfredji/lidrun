@@ -95,6 +95,7 @@ struct ErrorFooter: View {
 
 struct GeneralPage: View {
     @ObservedObject var model: Model
+    @AppStorage("showAgentCount") private var showCount = true
 
     var body: some View {
         Form {
@@ -146,8 +147,19 @@ struct GeneralPage: View {
                     Text("Keep the Mac awake")
                     Text("\"Until I turn it off\" works like caffeinate, also with the lid closed. Battery and heat limits still apply.")
                 }
+                Toggle(isOn: model.bind(\.keepScreenOn)) {
+                    Text("Keep the screen on too")
+                    Text("Like caffeinate -d. Only while Stay awake is on. Agents alone never keep the screen on.")
+                }
             } header: {
                 Text("Stay awake")
+            }
+
+            Section("Menu bar") {
+                Toggle(isOn: $showCount) {
+                    Text("Show how many agents are working")
+                    Text("A small number next to the lidrun icon.")
+                }
             }
 
             Section("Startup") {
@@ -176,7 +188,7 @@ struct GeneralPage: View {
         if !h.installed { return "Not installed. Needs your password once." }
         if !h.reachable { return "Installed, but not answering." }
         if h.outdated { return "Installed. An update is ready." }
-        return h.sleepDisabled ? "Installed. Holding the lid open right now." : "Installed and ready."
+        return h.sleepDisabled ? "Installed. Keeping the Mac awake with the lid closed right now." : "Installed and ready."
     }
 
     enum StayChoice: Hashable { case agents, always, minutes(Int), until(Date) }
@@ -229,20 +241,39 @@ struct AgentsPage: View {
                 }
                 ForEach(runs) { run in
                     HStack(spacing: 10) {
-                        AgentRow(run: run, host: model.hosts[run.id])
-                        Button("Show") { AgentJump.show(run) }
-                            .help(model.hosts[run.id].map { "Bring \($0) forward" } ?? "Show the folder in Finder")
+                        AgentRow(run: run, title: model.titles[run.id], host: model.hosts[run.id])
+                        Button("Go") { AgentJump.show(run) }
+                            .help(model.hosts[run.id].map { "Go to this session in \($0)" } ?? "Show the folder in Finder")
                         Button { AgentJump.openFolder(run) } label: { Image(systemName: "folder") }
                             .help("Show the folder in Finder")
                     }
-                    .contextMenu { Button("Forget this session") { model.forget(run) } }
+                    .contextMenu { Button("Forget This Session") { model.forget(run) } }
                 }
             } header: {
                 Text("Sessions")
             } footer: {
-                Text("Show brings the app the agent runs in to the front. Sessions in tmux or over ssh open their folder instead.")
+                Text("Click a session in the menu to go to it. Sessions in tmux or over ssh open their folder instead.")
                     .font(.callout).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section {
+                LabeledContent {
+                    if model.canControlWindows {
+                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Button("Allow…") { AgentJump.askForAccessibility() }
+                    }
+                } label: {
+                    Text("Go straight to the right tab")
+                    Text("Terminal, iTerm2, Ghostty and cmux open the exact tab on their own (macOS asks once per app). Warp and other apps need Accessibility, so lidrun can find the window and switch tabs.")
+                }
+            } header: {
+                Text("Going to a session")
+            } footer: {
+                Text("lidrun only reads window titles and presses the next-tab shortcut. If you update lidrun and it stops working, turn lidrun off and on again in Privacy & Security > Accessibility.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             ErrorFooter(model: model)
         }

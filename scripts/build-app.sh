@@ -10,18 +10,27 @@ swift build -c release "${ARCHS[@]}" --product lidrun
 swift build -c release "${ARCHS[@]}" --product LidrunMenu
 BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
 
-# App icon, drawn by scripts/make-icon.swift.
-ICONWORK=.build/icon
+# App icon: Resources/lidrun.icon (Icon Composer, Liquid Glass on macOS 26),
+# compiled to Assets.car plus a flat lidrun.icns for macOS 14 and 15.
+ICONWORK="$PWD/.build/icon"
 rm -rf "$ICONWORK" && mkdir -p "$ICONWORK"
-swift scripts/make-icon.swift "$ICONWORK" >/dev/null
-iconutil -c icns "$ICONWORK/AppIcon.iconset" -o "$ICONWORK/AppIcon.icns"
+xcrun actool "$PWD/Resources/lidrun.icon" --compile "$ICONWORK" --app-icon lidrun --platform macosx \
+  --minimum-deployment-target 14.0 --target-device mac \
+  --output-partial-info-plist "$ICONWORK/icon.plist" >/dev/null
 
 APP=dist/Lidrun.app
 rm -rf "$APP" dist/Lidrun.zip
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/bin"
-cp "$BIN/LidrunMenu" "$APP/Contents/MacOS/LidrunMenu"
-cp "$BIN/lidrun" "$APP/Contents/Resources/bin/lidrun"
-cp "$ICONWORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# SwiftPM stamps the binaries "built with the macOS 14 SDK", which makes macOS 26
+# draw the app in its old compatibility look. Stamp the real SDK so it gets the
+# current design (Liquid Glass). The minimum stays macOS 14.
+SDK="$(xcrun --sdk macosx --show-sdk-version)"
+for f in LidrunMenu lidrun; do
+  xcrun vtool -set-build-version macos 14.0 "$SDK" -replace -output "$BIN/$f.stamped" "$BIN/$f"
+done
+cp "$BIN/LidrunMenu.stamped" "$APP/Contents/MacOS/LidrunMenu"
+cp "$BIN/lidrun.stamped" "$APP/Contents/Resources/bin/lidrun"
+cp "$ICONWORK/lidrun.icns" "$ICONWORK/Assets.car" "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -31,7 +40,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Lidrun</string>
   <key>CFBundleDisplayName</key><string>Lidrun</string>
   <key>CFBundleExecutable</key><string>LidrunMenu</string>
-  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconFile</key><string>lidrun</string>
+  <key>CFBundleIconName</key><string>lidrun</string>
+  <key>NSAppleEventsUsageDescription</key><string>lidrun asks your terminal which tab an agent runs in, so it can take you straight there.</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>

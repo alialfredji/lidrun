@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g fill="#FFFFFF">
+    <path d="M300 230 L310 260 L340 270 L310 280 L300 310 L290 280 L260 270 L290 260 Z"/>
+    <circle cx="452" cy="178" r="11"/>
+    <circle cx="214" cy="380" r="8"/>
+    <circle cx="560" cy="300" r="7"/>
+  </g>
+</svg>

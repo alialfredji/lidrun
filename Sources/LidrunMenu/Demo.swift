@@ -42,9 +42,11 @@ enum Demo {
     static func model(_ scene: String) -> Model {
         let setups: [AgentKind: AgentSetup] = [.claude: AgentSetup(present: true, hooks: 13), .codex: AgentSetup(present: true, hooks: 11)]
         let s = status(scene)
-        var hosts: [String: String] = [:]
-        for r in s.runs { hosts[r.id] = r.agent == .claude ? "Ghostty" : "Terminal" }
-        let m = Model(demo: s, setups: setups, hosts: hosts)
+        var hosts: [String: String] = [:], titles: [String: String] = [:]
+        let names = ["web-app": ("Fix the checkout flow", "Warp"), "api": ("Add rate limiting to the API", "Ghostty"),
+                     "docs": ("Update the README", "Terminal")]
+        for r in s.runs { if let n = names[r.project] { titles[r.id] = n.0; hosts[r.id] = n.1 } }
+        let m = Model(demo: s, setups: setups, hosts: hosts, titles: titles)
         if scene == "welcome" {
             m.setups = [.claude: AgentSetup(present: true, hooks: 13), .codex: AgentSetup(present: true, hooks: 0)]
             m.loginItem = false
@@ -67,13 +69,21 @@ enum Demo {
             w = Windows.makeWelcomeWindow(model: model("welcome")) {}
         } else {
             app.setActivationPolicy(.accessory)
-            let host = NSHostingView(rootView: Panel(model: model(scene)).background(.regularMaterial))
+            // Looks like the real menu bar panel: a rounded sheet of material over the desktop.
+            let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+            let root = Panel(model: model(scene))
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(0.22), radius: 16, y: 6)
+                .padding(24)
+            let host = NSHostingView(rootView: root)
             host.frame.size = host.fittingSize
             w = KeyWindow(contentRect: NSRect(origin: NSPoint(x: 200, y: 200), size: host.fittingSize),
                           styleMask: [.borderless], backing: .buffered, defer: false)
             w.contentView = host
-            w.backgroundColor = .windowBackgroundColor
-            w.isOpaque = true
+            w.backgroundColor = .clear
+            w.isOpaque = false
+            w.hasShadow = false
         }
         if let a = ProcessInfo.processInfo.environment["LIDRUN_DEMO_APPEARANCE"] {
             w.appearance = NSAppearance(named: a == "dark" ? .darkAqua : .aqua)

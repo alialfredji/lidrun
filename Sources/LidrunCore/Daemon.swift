@@ -9,6 +9,7 @@ public final class Daemon {
     public private(set) var helper = HelperStatus(installed: false, reachable: false, sleepDisabled: false)
 
     private let assertion = IdleSleepAssertion()
+    private let screenAssertion = IdleSleepAssertion(type: "PreventUserIdleDisplaySleep")
     private let queue = DispatchQueue(label: "lidrun.daemon")
     private var server: UnixSocketServer?
     private var timer: DispatchSourceTimer?
@@ -53,6 +54,7 @@ public final class Daemon {
         queue.sync {
             log.write("shutting down: releasing holds")
             assertion.set(false, reason: "")
+            screenAssertion.set(false, reason: "")
             if helper.reachable {
                 _ = try? UnixSocketClient.send(HelperRequest(op: "apply", disableLidSleep: false), to: Paths.helperSocket, as: HelperResponse.self)
             }
@@ -115,6 +117,7 @@ public final class Daemon {
             log.write("sleep now requested")
             engine.stayAwakeUntil = nil
             assertion.set(false, reason: "")
+            screenAssertion.set(false, reason: "")
             if helper.reachable {
                 _ = try? UnixSocketClient.send(HelperRequest(op: "sleepNow"), to: Paths.helperSocket, as: HelperResponse.self)
             } else {
@@ -153,6 +156,7 @@ public final class Daemon {
         }
         plan = newPlan
         assertion.set(plan.preventIdleSleep, reason: "lidrun: " + (plan.reasons.first ?? "agents working"))
+        screenAssertion.set(plan.preventIdleSleep && plan.keepScreenOn == true, reason: "lidrun: stay awake, screen on")
         syncHelper()
         persist()
     }

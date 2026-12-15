@@ -156,6 +156,25 @@ final class EngineTests: XCTestCase {
         XCTAssertFalse(e.plan(now: weekLater, snapshot: power, config: cfg, helperAvailable: true).preventIdleSleep)
     }
 
+    func testKeepScreenOnOnlyForStayAwake() throws {
+        var c = cfg; c.keepScreenOn = true
+        // An agent alone never keeps the screen on.
+        let e = Engine()
+        e.apply(HookEvent(agent: .claude, sessionID: "s", name: "UserPromptSubmit", kind: .working, cwd: "/x", pid: nil, tool: nil, timestamp: t0))
+        let a = e.plan(now: t0, snapshot: power, config: c, helperAvailable: true)
+        XCTAssertTrue(a.preventIdleSleep)
+        XCTAssertNil(a.keepScreenOn)
+        // Stay awake with the setting on does.
+        e.stayAwakeUntil = Engine.always
+        XCTAssertEqual(e.plan(now: t0, snapshot: power, config: c, helperAvailable: true).keepScreenOn, true)
+        // Setting off: no.
+        XCTAssertNil(e.plan(now: t0, snapshot: power, config: cfg, helperAvailable: true).keepScreenOn)
+        // Old config files without the key decode to off; the CLI can set it.
+        let old = try JSONDecoder().decode(LidrunConfig.self, from: Data("{\"enabled\": true}".utf8))
+        XCTAssertFalse(old.keepScreenOn)
+        var d = LidrunConfig(); XCTAssertNil(d.set("keepScreenOn", "on")); XCTAssertTrue(d.keepScreenOn)
+    }
+
     func testStatusKnowsAlwaysAndOutdatedHelper() throws {
         var s = DaemonStatus(version: lidrunVersion, config: cfg, plan: .released, runs: [], snapshot: power,
                              helper: HelperStatus(installed: true, reachable: true, sleepDisabled: false, version: nil),

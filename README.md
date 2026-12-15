@@ -54,7 +54,8 @@ Then open Lidrun and click **Install…** next to Lid-closed mode, or run `lidru
 - Keeps it awake **with the lid closed** too, through a small helper you approve once.
 - When an agent stops to ask you something, it holds for 5 more minutes, then lets the Mac sleep until you answer.
 - Lets the Mac sleep when the **battery hits 20%** or the Mac **gets too hot**. You pick both.
-- Click an agent in the menu to jump to the terminal or editor it runs in.
+- Shows each session by **its own name** ("Fix the checkout flow"), the same name Claude Code and Codex give it.
+- Click a session to **go straight to its tab**: Terminal, iTerm2, Ghostty and cmux by asking the app, Warp by switching tabs for you (needs Accessibility, one switch in Settings), VS Code and Cursor by opening the folder's window.
 - Stops holding when an agent goes quiet or its process exits.
 - Safety switch: if the helper hears nothing from lidrun for 30 seconds, normal sleep comes back and a closed Mac goes to sleep. A crash can't leave your Mac awake in your bag.
 - Everything stays on your Mac. No account, no server, no analytics.
@@ -65,6 +66,7 @@ If you run `caffeinate` to keep the Mac up, lidrun covers that too:
 
 - **Stay awake** in the menu: for 1, 3 or 8 hours, or **until you turn it off**.
 - Unlike `caffeinate`, it also works **with the lid closed**, and still lets go at your battery floor or when the Mac gets too hot.
+- Want the screen on too, like `caffeinate -d`? Turn on **Keep the screen on** in the Stay awake menu.
 - From the terminal: `lidrun stay-awake always`, `lidrun stay-awake 90` or `lidrun stay-awake off`.
 
 <p align="center">
@@ -90,12 +92,15 @@ Click the menu bar icon, then **Settings…**
 | Keep the Mac awake while agents work | on | The main switch. |
 | Keep running with the lid closed | on | Needs the helper. |
 | Stay awake | only for agents | 1, 3 or 8 hours, or until you turn it off. |
+| Keep the screen on too | off | Only while Stay awake is on. Agents alone never keep the screen on. |
 | Let the Mac sleep at | 20% battery | Only on battery. |
 | Let the Mac sleep when it gets | Hot, for 5 minutes | Warm, Hot, or only when too hot. |
 | When an agent waits for you, stay awake | 5 minutes | Time to answer a permission question. |
 | Treat a silent agent as stopped after | 10 minutes | For agents that crash without a goodbye. |
 | Or, while a command runs, after | 45 minutes | Long builds and test runs are quiet. |
 | Connected agents | Claude Code and Codex | Connect or disconnect each one. |
+| Go straight to the right tab | asks once | Accessibility, for Warp and other apps without a scripting API. |
+| Show how many agents are working | on | A number next to the menu bar icon. |
 | Open at login | on | |
 
 The same settings from the terminal: `lidrun config` and `lidrun config set <key> <value>`.
@@ -161,6 +166,8 @@ rm -rf /Applications/Lidrun.app
 - A MacBook working in a closed bag gets warm. The heat and battery rules are there for that; keep them on.
 - The app is signed ad hoc, not notarised by Apple. The install line above downloads it with `curl`, so macOS doesn't block it.
   If you download the zip in a browser instead, right-click Lidrun and choose **Open** the first time.
+- Because of that ad hoc signature, macOS can forget the Accessibility switch after an update. If clicking a Warp session stops switching tabs, turn lidrun off and on again in System Settings > Privacy & Security > Accessibility.
+- Built for macOS 26 (Liquid Glass) and still runs on macOS 14 and 15.
 
 ## Development
 
@@ -169,7 +176,7 @@ swift test                         # unit tests: decisions, hook parsing, config
 ./scripts/integration-test.sh      # real daemon + helper in dry-run mode in a sandbox
 ./scripts/build-app.sh             # dist/Lidrun.app and dist/Lidrun.zip (universal)
 ./scripts/screenshots.sh           # re-shoot the README images
-swift scripts/make-icon.swift out  # redraw the app icon
+open Resources/lidrun.icon         # edit the app icon in Icon Composer
 ```
 
 MIT licence.

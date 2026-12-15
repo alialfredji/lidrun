@@ -2,45 +2,45 @@ import SwiftUI
 import AppKit
 import LidrunCore
 
-/// The window that drops down from the menu bar icon.
+/// The window that drops down from the menu bar icon. Laid out like Control Center on
+/// macOS 26: a header, then rounded modules, then menu-style rows with icons.
 struct Panel: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 12)
+        VStack(alignment: .leading, spacing: 10) {
+            header.padding(.horizontal, 6).padding(.top, 4)
 
             if let s = model.status {
-                Divider().padding(.horizontal, 14)
-                agents(s).padding(.horizontal, 6).padding(.vertical, 8)
-                Divider().padding(.horizontal, 14)
-                tiles(s).padding(.horizontal, 14).padding(.vertical, 12)
-                stats(s).padding(.horizontal, 14).padding(.bottom, 10)
+                agents(s)
+                tiles(s)
+                power(s)
             } else {
-                notRunning.padding(.horizontal, 14).padding(.bottom, 12)
+                Module { notRunning }
             }
 
             if let e = model.error, model.status != nil {
-                Text(e).font(.system(size: 11)).foregroundStyle(.red)
+                Label(e, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11)).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14).padding(.bottom, 8)
+                    .padding(.horizontal, 6)
             }
 
-            Divider().padding(.horizontal, 14)
-            footer.padding(6)
+            footer
         }
-        .frame(width: 340)
+        .padding(10)
+        .frame(width: 360)
     }
 
     // MARK: header
 
     var header: some View {
         HStack(spacing: 11) {
-            Badge(symbol: model.mood.symbol, tint: model.mood.tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .semibold))
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+            Badge(symbol: model.mood.symbol, tint: model.mood.tint, size: 36)
+                .symbolEffect(.pulse, options: .repeating, isActive: model.mood == .holding)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 14, weight: .semibold))
+                Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -80,160 +80,211 @@ struct Panel: View {
     // MARK: agents
 
     func agents(_ s: DaemonStatus) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Agents").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                .padding(.horizontal, 8).padding(.bottom, 4)
+        Module(padding: 4) {
+            HStack {
+                Text("Agents").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Spacer()
+                if !s.runs.isEmpty {
+                    Text(agentCount(s)).font(.system(size: 11)).foregroundStyle(.tertiary)
+                }
+            }
+            .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 2)
+
             if s.runs.isEmpty {
-                Text("No sessions yet. Start Claude Code or Codex.")
+                Text("No sessions yet. Start Claude Code or Codex in any terminal.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8).padding(.bottom, 8)
             }
             ForEach(s.runs.prefix(5)) { run in
-                Button { AgentJump.show(run) } label: { AgentRow(run: run, host: model.hosts[run.id]) }
-                    .buttonStyle(HoverRowStyle())
-                    .help(model.hosts[run.id].map { "Show in \($0)" } ?? "Show the folder in Finder")
-                    .contextMenu {
-                        Button("Show in Finder") { AgentJump.openFolder(run) }
-                        Button("Forget this session") { model.forget(run) }
+                Button { AgentJump.show(run) } label: {
+                    AgentRow(run: run, title: model.titles[run.id], host: model.hosts[run.id])
+                }
+                .buttonStyle(HoverRowStyle(radius: 10, vertical: 6))
+                .help(model.hosts[run.id].map { "Go to this session in \($0)" } ?? "Show the folder in Finder")
+                .contextMenu {
+                    Button("Go to Session") { AgentJump.show(run) }
+                    Button("Show Folder in Finder") { AgentJump.openFolder(run) }
+                    if let cwd = run.cwd {
+                        Button("Copy Folder Path") {
+                            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(cwd, forType: .string)
+                        }
                     }
+                    Divider()
+                    Button("Forget This Session") { model.forget(run) }
+                }
             }
             if s.runs.count > 5 {
                 Button { Windows.shared.showSettings(.agents) } label: {
-                    Text("\(s.runs.count - 5) more…").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("Show all \(s.runs.count) sessions…").font(.system(size: 12)).foregroundStyle(.secondary)
                 }
-                .buttonStyle(HoverRowStyle())
+                .buttonStyle(HoverRowStyle(radius: 10))
             }
         }
+    }
+
+    func agentCount(_ s: DaemonStatus) -> String {
+        let working = s.runs.filter { $0.status == .working }.count
+        let waiting = s.runs.filter { $0.status == .waiting }.count
+        var parts: [String] = []
+        if working > 0 { parts.append("\(working) working") }
+        if waiting > 0 { parts.append("\(waiting) waiting") }
+        return parts.isEmpty ? "\(s.runs.count) idle" : parts.joined(separator: ", ")
     }
 
     // MARK: tiles
 
     func tiles(_ s: DaemonStatus) -> some View {
-        HStack(spacing: 8) {
-            Tile(symbol: "laptopcomputer",
+        HStack(spacing: 10) {
+            Tile(symbol: s.helper.installed && s.config.lidClosedMode ? "laptopcomputer" : "laptopcomputer.slash",
                  title: "Lid closed",
-                 detail: !s.helper.installed ? "Set up…" : s.config.lidClosedMode ? "Keeps running" : "Off",
+                 detail: !s.helper.installed ? "Set up…" : s.config.lidClosedMode ? "Keeps running" : "Mac sleeps",
                  on: s.helper.installed && s.config.lidClosedMode) {
                 if s.helper.installed { model.setConfig { $0.lidClosedMode.toggle() } } else { Windows.shared.showWelcome() }
             }
-            Tile(symbol: "sun.max.fill",
+            .help("Keep agents running when you close the lid")
+            Tile(symbol: s.stayAwakeUntil != nil ? "sun.max.fill" : "sun.max",
                  title: "Stay awake",
                  detail: stayDetail(s),
                  on: s.stayAwakeUntil != nil) {
                 model.stayAwake(minutes: s.stayAwakeUntil == nil ? 0 : nil)
-            }
-            .overlay(alignment: .topTrailing) {
+            } accessory: {
                 Menu {
-                    Button("For 1 hour") { model.stayAwake(minutes: 60) }
-                    Button("For 3 hours") { model.stayAwake(minutes: 180) }
-                    Button("For 8 hours") { model.stayAwake(minutes: 480) }
-                    Button("Until I turn it off") { model.stayAwake(minutes: 0) }
+                    Button("For 1 Hour") { model.stayAwake(minutes: 60) }
+                    Button("For 3 Hours") { model.stayAwake(minutes: 180) }
+                    Button("For 8 Hours") { model.stayAwake(minutes: 480) }
+                    Button("Until I Turn It Off") { model.stayAwake(minutes: 0) }
                     if s.stayAwakeUntil != nil {
                         Divider()
-                        Button("Turn off") { model.stayAwake(minutes: nil) }
+                        Button("Turn Off") { model.stayAwake(minutes: nil) }
                     }
+                    Divider()
+                    Toggle("Keep the Screen On", isOn: Binding(get: { s.config.keepScreenOn },
+                                                               set: { v in model.setConfig { $0.keepScreenOn = v } }))
                 } label: {
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .padding(.top, 8).padding(.trailing, 8)
                 .help("Stay awake for a set time")
             }
+            .help("Keep the Mac awake without agents, like caffeinate")
         }
     }
 
     func stayDetail(_ s: DaemonStatus) -> String {
-        guard let until = s.stayAwakeUntil else { return "Only for agents" }
-        if s.stayAwakeAlways { return "Always on" }
+        guard let until = s.stayAwakeUntil else { return "Agents only" }
+        if s.stayAwakeAlways { return s.config.keepScreenOn ? "On, screen too" : "Always on" }
         return "Until \(until.formatted(date: .omitted, time: .shortened))"
     }
 
-    // MARK: stats
+    // MARK: power
 
-    func stats(_ s: DaemonStatus) -> some View {
+    func power(_ s: DaemonStatus) -> some View {
         let snap = s.snapshot
-        let pct = snap.batteryPercent
-        let battery = snap.onBattery ? (pct.map { "\($0)%" } ?? "Battery") : (pct.map { "Plugged in, \($0)%" } ?? "Plugged in")
-        return HStack(spacing: 14) {
-            stat(batterySymbol(snap), battery)
-            stat("thermometer.medium", heatText(snap.thermal))
-            stat(snap.lidClosed ? "laptopcomputer.slash" : "laptopcomputer", snap.lidClosed ? "Lid closed" : "Lid open")
-            Spacer(minLength: 0)
+        return Module(padding: 12) {
+            VStack(spacing: 8) {
+                InfoRow(label: "Battery") {
+                    HStack(spacing: 8) {
+                        if let p = snap.batteryPercent {
+                            BatteryBar(percent: p, floor: s.config.batteryFloorPercent, charging: !snap.onBattery)
+                        }
+                        Text(batteryText(snap)).monospacedDigit()
+                    }
+                }
+                InfoRow(label: "Heat") {
+                    HStack(spacing: 6) {
+                        Circle().fill(heatTint(snap.thermal)).frame(width: 7, height: 7)
+                        Text(heatText(snap.thermal))
+                    }
+                }
+                InfoRow(label: "Sleeps at") {
+                    Text(snap.onBattery ? "\(s.config.batteryFloorPercent)% battery" : "\(s.config.batteryFloorPercent)% on battery")
+                }
+            }
         }
-        .help("Sleeps on battery at \(s.config.batteryFloorPercent)%, or when too hot")
+        .help("lidrun lets the Mac sleep on battery at \(s.config.batteryFloorPercent)%, or when it gets too hot. Change it in Settings.")
     }
 
-    func stat(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary)
-            Text(text).font(.system(size: 11)).foregroundStyle(.secondary)
-        }
-    }
-
-    func batterySymbol(_ snap: SystemSnapshot) -> String {
-        if !snap.onBattery { return "battery.100.bolt" }
-        let p = snap.batteryPercent ?? 100
-        return p > 85 ? "battery.100" : p > 60 ? "battery.75" : p > 35 ? "battery.50" : p > 12 ? "battery.25" : "battery.0"
+    func batteryText(_ snap: SystemSnapshot) -> String {
+        guard let p = snap.batteryPercent else { return snap.onBattery ? "On battery" : "Plugged in" }
+        return snap.onBattery ? "\(p)%" : "\(p)%, plugged in"
     }
 
     func heatText(_ t: ThermalLevel) -> String {
         switch t {
-        case .nominal: return "Cool"
+        case .nominal: return "Normal"
         case .fair: return "Warm"
         case .serious: return "Hot"
         case .critical: return "Too hot"
         }
     }
 
+    func heatTint(_ t: ThermalLevel) -> Color {
+        switch t {
+        case .nominal: return .green
+        case .fair: return .yellow
+        case .serious: return .orange
+        case .critical: return .red
+        }
+    }
+
     // MARK: not running / footer
 
     var notRunning: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("lidrun's background service isn't running, so agents won't keep the Mac awake.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(model.busy.contains("daemon") ? "Starting…" : "Start it") { model.startService() }
+            Button(model.busy.contains("daemon") ? "Starting…" : "Start It") { model.startService() }
                 .disabled(model.busy.contains("daemon"))
+                .prominentGlass()
         }
+        .padding(4)
     }
 
     var footer: some View {
         VStack(spacing: 0) {
-            Button { Windows.shared.showSettings() } label: {
-                HStack { Text("Settings…"); Spacer(); Text("⌘,").foregroundStyle(.secondary) }
-            }
-            .keyboardShortcut(",", modifiers: .command)
-            Button { model.sleepNow() } label: { Text("Sleep now") }
+            Divider().padding(.horizontal, 8).padding(.bottom, 4)
+            MenuRow(symbol: "gearshape", title: "Settings…", shortcut: "⌘,") { Windows.shared.showSettings() }
+                .keyboardShortcut(",", modifiers: .command)
+            MenuRow(symbol: "moon", title: "Sleep Now") { model.sleepNow() }
                 .disabled(model.status == nil)
-            Button { NSApp.terminate(nil) } label: {
-                HStack { Text("Quit lidrun"); Spacer(); Text("⌘Q").foregroundStyle(.secondary) }
-            }
-            .keyboardShortcut("q", modifiers: .command)
+                .help("Lets the Mac sleep right away, even while agents work")
+            MenuRow(symbol: "power", title: "Quit lidrun", shortcut: "⌘Q") { NSApp.terminate(nil) }
+                .keyboardShortcut("q", modifiers: .command)
         }
-        .buttonStyle(HoverRowStyle())
-        .font(.system(size: 13))
     }
 }
 
 struct AgentRow: View {
     let run: Run
+    var title: String?
     var host: String?
+    @State private var hover = false
 
     var body: some View {
-        HStack(spacing: 9) {
-            Circle().fill(run.status.tint).frame(width: 8, height: 8)
+        HStack(spacing: 10) {
+            StatusDot(status: run.status)
             VStack(alignment: .leading, spacing: 1) {
-                Text(run.project).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                Text(title ?? run.project).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Text(run.sinceText).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+            if hover {
+                Image(systemName: "arrow.up.forward.app").font(.system(size: 13)).foregroundStyle(.secondary)
+            } else {
+                Text(run.sinceText).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+            }
         }
+        .onHover { hover = $0 }
     }
 
     var detail: String {
-        var s = "\(run.agent.displayName), \(run.stateText)"
-        if let host { s += ", in \(host)" }
-        return s
+        var parts: [String] = []
+        if title != nil { parts.append(run.project) }
+        parts.append(run.agent.displayName)
+        parts.append(run.stateText)
+        if let host { parts.append("in \(host)") }
+        return parts.joined(separator: ", ")
     }
 }
