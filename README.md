@@ -6,7 +6,7 @@
 
 <p align="center">Keeps Claude Code and Codex running when you close your MacBook.</p>
 
-<p align="center"><a href="https://lidrun.alfredji.com/">lidrun.alfredji.com</a></p>
+<p align="center"><a href="https://zayl.dev/lidrun/">zayl.dev/lidrun</a></p>
 
 You start a long task, close the lid, put the Mac in your bag. Normally the Mac sleeps and the agent stops.
 With lidrun the Mac stays awake while an agent is working, then goes back to normal sleep as soon as it's done.
